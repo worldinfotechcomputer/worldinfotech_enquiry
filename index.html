@@ -825,21 +825,27 @@ function renderMKCLList() {
   var sentCount = mkclImportedStudents.filter(function(s) { return s.sent; }).length;
   var pendingCount = mkclImportedStudents.length - sentCount;
 
-  var summaryHtml = '<div style="background:#f8fafc; padding:8px 12px; border-radius:8px; margin-bottom:10px; font-size:0.85rem; display:flex; gap:15px; flex-wrap:wrap;">' +
-    '<span>📊 एकूण: <b>' + mkclImportedStudents.length + '</b></span>' +
-    '<span style="color:#15803d;">✅ मेसेज पाठवले: <b>' + sentCount + '</b></span>' +
-    '<span style="color:#b91c1c;">⏳ पाठवणे बाकी: <b>' + pendingCount + '</b></span>' +
-    '<span>🔎 फिल्टर निकाल: <b>' + list.length + '</b></span>' +
+    var summaryHtml = '<div style="background:#f8fafc; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
+    '<div style="display:flex; gap:15px; flex-wrap:wrap; align-items:center;">' +
+      '<label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#1e3a8a;"><input type="checkbox" id="selectAllERA" onchange="toggleAllERA(this)" style="width:16px; height:16px;"> <b>सर्व निवडा (Select All)</b></label>' +
+      '<span>📊 एकूण: <b>' + mkclImportedStudents.length + '</b></span>' +
+      '<span style="color:#15803d;">✅ पाठवले: <b>' + sentCount + '</b></span>' +
+      '<span style="color:#b91c1c;">⏳ बाकी: <b>' + pendingCount + '</b></span>' +
+      '<span>🔎 निकाल: <b>' + list.length + '</b></span>' +
+    '</div>' +
+    '<button class="btn btn-danger" style="padding:6px 12px; font-size:0.8rem;" onclick="deleteSelectedERA()">🗑️ निवडलेले डिलीट करा</button>' +
   '</div>';
 
   document.getElementById("mkclStudentList").innerHTML = summaryHtml + list.map(function(s) {
     return '<div class="enquiry-item" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:' + (s.sent ? '#f0fdf4' : '#fff') + ';">' +
-      '<div>' +
-        '<strong>' + s.name + '</strong> ' + (s.sent ? '<span class="tag tag-free">✅ पाठवले</span>' : '<span class="tag tag-new">⏳ बाकी</span>') +
-        '<div style="font-size:0.85rem; color:#475569;">📚 ' + s.course + ' | 📞 <b>' + s.mobile + '</b> | 🆔 ' + s.learnerCode + '</div>' +
-        '<div style="font-size:0.85rem; color:#1e3a8a;">🔑 Login: <b>' + s.loginId + '</b> | Pass: <b>' + s.password + '</b></div>' +
-                (s.examMonth ? '<div style="font-size:0.82rem; color:#15803d; margin-top:2px;">📅 Batch: <b>' + (s.admMonth || '-') + '</b> | 📝 Exam: <b>' + s.examMonth + '</b></div>' : '') +
-
+      '<div style="display:flex; align-items:flex-start; gap:10px;">' +
+        '<input type="checkbox" class="era-chk" value="' + s.dbKey + '" style="width:18px; height:18px; margin-top:4px; cursor:pointer;">' +
+        '<div>' +
+          '<strong>' + s.name + '</strong> ' + (s.sent ? '<span class="tag tag-free">✅ पाठवले</span>' : '<span class="tag tag-new">⏳ बाकी</span>') +
+          '<div style="font-size:0.85rem; color:#475569;">📚 ' + s.course + ' | 📞 <b>' + s.mobile + '</b> | 🆔 ' + s.learnerCode + '</div>' +
+          '<div style="font-size:0.85rem; color:#1e3a8a;">🔑 Login: <b>' + s.loginId + '</b> | Pass: <b>' + s.password + '</b></div>' +
+          (s.examMonth ? '<div style="font-size:0.82rem; color:#15803d; margin-top:2px;">📅 Batch: <b>' + (s.admMonth || '-') + '</b> | 📝 Exam: <b>' + s.examMonth + '</b></div>' : '') +
+        '</div>' +
       '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
         '<a href="tel:' + s.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
@@ -848,6 +854,7 @@ function renderMKCLList() {
       '</div>' +
     '</div>';
   }).join("");
+
 }
 
 function copyERAGroupList() {
@@ -991,6 +998,26 @@ function sendMKCLCredentials(dbKey) {
 function deleteERAStudent(dbKey) {
   if (confirm("हा ERA रेकॉर्ड डिलीट करायचा का?")) {
     db.ref('era_credentials/' + dbKey).remove();
+  }
+}
+
+function toggleAllERA(source) {
+  var checkboxes = document.querySelectorAll('.era-chk');
+  for (var i = 0; i < checkboxes.length; i++) {
+    checkboxes[i].checked = source.checked;
+  }
+}
+
+function deleteSelectedERA() {
+  var checkedBoxes = document.querySelectorAll('.era-chk:checked');
+  if (checkedBoxes.length === 0) {
+    return alert("कृपया डिलीट करण्यासाठी किमान एक विद्यार्थी निवडा (Tick करा).");
+  }
+  if (confirm("निवडलेले " + checkedBoxes.length + " विद्यार्थी कायमचे डिलीट करायचे का?")) {
+    checkedBoxes.forEach(function(cb) {
+      db.ref('era_credentials/' + cb.value).remove();
+    });
+    alert(checkedBoxes.length + " विद्यार्थी डिलीट झाले आहेत!");
   }
 }
 
