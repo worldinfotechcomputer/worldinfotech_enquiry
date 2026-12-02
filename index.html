@@ -218,7 +218,9 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
     <div>
       <label style="font-size:0.8rem; color:#15803d;">📝 2) Exam Name / Month निवडा</label>
       <div style="display:flex; gap:6px;">
-        <select id="eraExamMonth">
+        
+          <select id="eraExamMonth" onchange="renderMKCLList()">
+
           <option value="October Exam - 2026">October Exam - 2026</option>
           <option value="December Exam - 2026" selected>December Exam - 2026</option>
           <option value="February Exam - 2027">February Exam - 2027</option>
@@ -839,14 +841,17 @@ function importMKCLCSV(e) {
 function renderMKCLList() {
   var selectedCourse = document.getElementById("mkclCourseFilter").value;
   var selectedStatus = document.getElementById("mkclStatusFilter").value;
+  var selectedExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "all";
   var q = (document.getElementById("mkclSearchInput").value || "").toLowerCase();
 
   var list = mkclImportedStudents.filter(function(s) {
     var matchCourse = (selectedCourse === "all" || s.course === selectedCourse);
     var matchStatus = (selectedStatus === "all" || (selectedStatus === "sent" && s.sent) || (selectedStatus === "pending" && !s.sent));
+    var matchExam = (!s.examMonth || selectedExam === "all" || s.examMonth === selectedExam);
     var matchText = (s.name || "").toLowerCase().includes(q) || (s.mobile || "").includes(q) || (s.learnerCode || "").toLowerCase().includes(q);
-    return matchCourse && matchStatus && matchText;
+    return matchCourse && matchStatus && matchExam && matchText;
   });
+
 
   var sentCount = mkclImportedStudents.filter(function(s) { return s.sent; }).length;
   var pendingCount = mkclImportedStudents.length - sentCount;
@@ -1058,6 +1063,7 @@ function addCustomDropdownOption(selectId, promptMsg) {
     opt.text = cleanVal;
     opt.selected = true;
     sel.add(opt);
+    renderMKCLList();
   }
 }
 
