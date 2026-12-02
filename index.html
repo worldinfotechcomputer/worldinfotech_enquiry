@@ -776,7 +776,9 @@ function importMKCLCSV(e) {
       if (cols.length >= 7) {
         var lCode = cols[1].trim();
         var exists = mkclImportedStudents.some(function(x) { return x.learnerCode === lCode; });
-        if (!exists && lCode) {
+                if (!exists && lCode) {
+          var currentAdm = document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "";
+          var currentExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "";
           var st = {
             learnerCode: lCode,
             name: cols[2].trim(),
@@ -784,11 +786,14 @@ function importMKCLCSV(e) {
             loginId: cols[4].trim(),
             password: cols[5].trim(),
             mobile: cols[6].trim().replace(/\D/g, "").slice(-10),
+            admMonth: currentAdm,
+            examMonth: currentExam,
             sent: false,
             uploadDate: getTodayStr()
           };
           db.ref('era_credentials').push(st);
           addedCount++;
+
 
           // जर हा विद्यार्थी आधी एन्क्वायरीमध्ये असेल तर त्याचे स्टेटस Joined करणे
           var matchEnq = allEnquiries.find(function(enq) { return enq.mobile === st.mobile; });
@@ -833,6 +838,8 @@ function renderMKCLList() {
         '<strong>' + s.name + '</strong> ' + (s.sent ? '<span class="tag tag-free">✅ पाठवले</span>' : '<span class="tag tag-new">⏳ बाकी</span>') +
         '<div style="font-size:0.85rem; color:#475569;">📚 ' + s.course + ' | 📞 <b>' + s.mobile + '</b> | 🆔 ' + s.learnerCode + '</div>' +
         '<div style="font-size:0.85rem; color:#1e3a8a;">🔑 Login: <b>' + s.loginId + '</b> | Pass: <b>' + s.password + '</b></div>' +
+                (s.examMonth ? '<div style="font-size:0.82rem; color:#15803d; margin-top:2px;">📅 Batch: <b>' + (s.admMonth || '-') + '</b> | 📝 Exam: <b>' + s.examMonth + '</b></div>' : '') +
+
       '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
         '<a href="tel:' + s.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
@@ -945,9 +952,9 @@ function sendMKCLCredentials(dbKey) {
 
   } else {
     // 🎓 २. मुख्य कोर्ससाठीचा मेसेज (MS-CIT / KLiC - Admission & Exam Month सह)
-        var batchInfo = getBatchDetails(s.learnerCode);
-    var admMonth = batchInfo.adm;
-    var examMonth = batchInfo.exam;
+            var admMonth = s.admMonth || (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026");
+    var examMonth = s.examMonth || (document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "February Exam - 2027");
+
 
     msg = "🙏\n" +
           "🖥️ *WORLD INFOTECH COMPUTER EDUCATION* 🖥️\n" +
