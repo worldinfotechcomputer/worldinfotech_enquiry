@@ -195,6 +195,17 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
       <button class="btn btn-outline" onclick="exportERACSV()">📥 Excel डाउनलोड</button>
     </div>
   </div>
+    <div class="grid-2" style="margin-bottom:10px; background:#f0fdf4; padding:10px; border-radius:8px; border:1px solid #86efac;">
+    <div>
+      <label style="font-size:0.8rem; color:#15803d;">📅 Admission Month (मेसेजसाठी)</label>
+      <input type="text" id="eraAdmMonth" value="November - 2026" placeholder="उदा. November - 2026">
+    </div>
+    <div>
+      <label style="font-size:0.8rem; color:#15803d;">📝 Exam Month (मेसेजसाठी)</label>
+      <input type="text" id="eraExamMonth" value="February Exam - 2027" placeholder="उदा. February Exam - 2027">
+    </div>
+  </div>
+
   <div class="grid-2" style="margin-bottom:10px;">
     <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
     <div style="display:flex; gap:8px;">
@@ -867,21 +878,75 @@ function sendMKCLCredentials(dbKey) {
   if (!s) return;
   db.ref('era_credentials/' + dbKey).update({ sent: true });
 
-  var eraLink = "https:" + "//era.mkcl." + "org";
-  var msg = "नमस्कार *" + s.name + "*,\n" +
-            "*" + appSettings.centerName + "* (अधिकृत MKCL केंद्र) मध्ये तुमचा *" + s.course + "* कोर्स यशस्वीरित्या कन्फर्म झाला आहे! 🎉\n\n" +
-            "तुमचे अधिकृत *MKCL ERA Credentials* खालीलप्रमाणे आहेत:\n" +
-            "🆔 *Learner Code:* " + s.learnerCode + "\n" +
-            "👤 *Login ID:* `" + s.loginId + "`\n" +
-            "🔑 *Password:* `" + s.password + "`\n" +
-            "🌐 *लॉगिन वेबसाईट:* " + eraLink + "\n\n" +
-            "📌 हे तपशील जपून ठेवा आणि आजच शिकायला सुरुवात करा!\n" +
-            "📍 *पत्ता:* " + appSettings.address + "\n" +
-            "📞 *संपर्क:* " + appSettings.phone;
+  var playStoreLink = "https:" + "//play.google." + "com/store/apps/details?id=mkcl.org.mkclLearnerApp";
+  var desktopLink = "https:" + "//mkcledu-my.sharepoint." + "com/personal/mkclsupport_mkcl_org/_layouts/15/guestaccess.aspx?share=IQBQr6MJQBNEQrfiesvft9thAR9X55sa0qz5RAQtTvtyM8A&e=uoPScc";
+
+  var cName = (s.course || "").toLowerCase();
+  var isFreeCourse = cName.includes("free") || cName.includes("camp") || cName.includes("welcome") || cName.includes("tips") || cName.includes("saheli") || cName.includes("vedh") || cName.includes("personality");
+
+  var msg = "";
+
+  if (isFreeCourse) {
+    // 🎁 १. फ्री कोर्ससाठीचा वेगळा खास मेसेज (Exam किंवा प्रमाणपत्राचा उल्लेख नाही)
+    msg = "🙏\n" +
+          "🖥️ *WORLD INFOTECH COMPUTER EDUCATION* 🖥️\n" +
+          "*(Authorized MKCL Center | Center Code: 16210104)*\n" +
+          "📍 *T. V. Center Chauk, In front of T.V. Center Police Chouki, Hudco, Above Varad Netralaya Hospital, Chhatrapati Sambhajinagar*\n" +
+          "📞 *Contact: 9850195065 | WhatsApp: 8788042524*\n\n" +
+          "🎁 *खास मोफत कोर्स प्रवेश (Free E-Learning Access)!* 🎁\n\n" +
+          "नमस्कार *" + s.name + "*,\n" +
+          "आमच्या *World Infotech Computer Education* मध्ये संपर्क साधल्याबद्दल तुमचा *" + s.course + "* हा कोर्स **पूर्णपणे मोफत** सक्रिय (Activate) करण्यात आला आहे! 🎉\n\n" +
+          "🆔 *Learner Code:* " + s.learnerCode + "\n" +
+          "👤 *Full Name:* *" + s.name + "*\n\n" +
+          "🔐 *तुमचे मोफत MKCL ERA Login Details:*\n" +
+          "• *Username:* `" + s.loginId + "`\n" +
+          "• *Password:* `" + s.password + "`\n\n" +
+          "📱 *1) मोबाईलवरून शिकण्यासाठी (MKCL ECHO Learner App - Play Store):*\n" +
+          playStoreLink + "\n\n" +
+          "💻 *2) लॅपटॉप किंवा कॉम्प्युटरवरून शिकण्यासाठी (ERA Live 2.0):*\n" +
+          desktopLink + "\n\n" +
+          "ℹ️ _(टीप: हा केवळ मोफत ई-लर्निंग व प्रात्यक्षिक कोर्स असून याचे प्रमाणपत्र मिळणार नाही.)_\n" +
+          "⚠️ _हा तुमचा वैयक्तिक लॉगिन आयडी व पासवर्ड आहे, कोणाशीही शेअर करू नका._\n\n" +
+          "👍 *Best of Luck & Happy Learning!* 👍\n" +
+          "*WORLD INFOTECH COMPUTER EDUCATION*\n" +
+          "*Mobile: 9850195065 | WhatsApp: 8788042524*";
+
+  } else {
+    // 🎓 २. मुख्य कोर्ससाठीचा मेसेज (MS-CIT / KLiC - Admission & Exam Month सह)
+    var admMonth = (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026");
+    var examMonth = (document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "February Exam - 2027");
+
+    msg = "🙏\n" +
+          "🖥️ *WORLD INFOTECH COMPUTER EDUCATION* 🖥️\n" +
+          "*(Authorized MKCL Center | Center Code: 16210104)*\n" +
+          "📍 *T. V. Center Chauk, In front of T.V. Center Police Chouki, Hudco, Above Varad Netralaya Hospital, Chhatrapati Sambhajinagar*\n" +
+          "📞 *Contact: 9850195065 | WhatsApp: 8788042524*\n\n" +
+          "🙏 *नमस्कार / Greetings!* 🙏\n\n" +
+          "अभिनंदन! आपला प्रवेश यशस्वीरित्या निश्चित झाला आहे. 🎉\n" +
+          "📚 *Course:* " + s.course + "\n" +
+          "📅 *Admission Month:* " + admMonth + "\n" +
+          "📝 *Exam:* " + examMonth + "\n" +
+          "🆔 *Learner Code:* " + s.learnerCode + "\n" +
+          "👤 *Full Name:* *" + s.name + "*\n\n" +
+          "🔐 *MKCL ERA Live 2.0 and MKCL ECHO Learner App Login Details:*\n" +
+          "• *Username:* `" + s.loginId + "`\n" +
+          "• *Password:* `" + s.password + "`\n\n" +
+          "📱 *1) Download for your Phone (Play Store - MKCL ECHO Learner App):*\n" +
+          playStoreLink + "\n\n" +
+          "💻 *2) Download for your Desktop & Laptop (ERA Live 2.0):*\n" +
+          desktopLink + "\n\n" +
+          "💡 दररोज घरच्या कॉम्प्युटर/लॅपटॉपवर लॉगिन करून MKCL ERA LIVE 2.0 मधून अभ्यास करा किंवा नियमितपणे *World Infotech Computer* सेंटरवर येऊन सराव करा.\n" +
+          "⚠️ _This is your personal learning code. Do not send or share with anyone else._\n\n" +
+          "👍 *Best of Luck!* 👍\n" +
+          "*WORLD INFOTECH COMPUTER EDUCATION*\n" +
+          "*Mobile: 9850195065 | WhatsApp: 8788042524*";
+  }
 
   var url = "https:" + "//api.whatsapp." + "com/send?phone=91" + s.mobile + "&text=" + encodeURIComponent(msg);
   window.location.href = url;
 }
+
+
 
 function deleteERAStudent(dbKey) {
   if (confirm("हा ERA रेकॉर्ड डिलीट करायचा का?")) {
