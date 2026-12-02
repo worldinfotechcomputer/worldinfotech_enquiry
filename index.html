@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Infotech Computer Education - Enquiry App</title>
+<link href="https://googleapis.com" rel="stylesheet">
+
+
+<style>
+  :root { --primary: #1e3a8a; --secondary: #f97316; --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --success: #16a34a; }
+  * { box-sizing: border-box; font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .header { background: linear-gradient(135deg, var(--primary), #2563eb); color: white; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+  .brand { display: flex; align-items: center; gap: 15px; }
+  .brand img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; background: white; padding: 3px; }
+  .brand h1 { margin: 0; font-size: 1.25rem; }
+  .brand p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9; }
+  .badge-mkcl { background: var(--secondary); color: white; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-block; margin-top: 4px; }
+  .container { max-width: 1100px; margin: 20px auto; padding: 0 15px; }
+  .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+  .btn { padding: 10px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-orange { background: var(--secondary); color: white; }
+  .btn-danger { background: #dc2626; color: white; }
+  .btn-outline { background: white; border: 1px solid #cbd5e1; color: var(--text); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+  input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+  .tab { padding: 8px 14px; border-radius: 20px; background: #e2e8f0; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+  .tab.active { background: var(--primary); color: white; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-box { background: white; padding: 15px; border-radius: 10px; border-left: 4px solid var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+  .stat-box h3 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+  .stat-box p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
+  .enquiry-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; margin-bottom: 12px; background: #fff; }
+  .tag { padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+  .tag-new { background: #fee2e2; color: #b91c1c; }
+  .tag-online { background: #dbeafe; color: #1d4ed8; }
+  .tag-free { background: #dcfce7; color: #15803d; }
+  .timeline { background: #f8fafc; padding: 10px; border-radius: 8px; margin-top: 10px; border-left: 3px solid var(--secondary); font-size: 0.85rem; }
+  .timeline-entry { border-bottom: 1px dashed #cbd5e1; padding: 5px 0; }
+  .timeline-entry:last-child { border-bottom: none; }
+  .mic-wrap { display: flex; gap: 8px; align-items: center; }
+  .hidden { display: none !important; }
+  .offer-banner { background: linear-gradient(90deg, #fff7ed, #ffedd5); border: 2px dashed var(--secondary); padding: 15px; border-radius: 10px; margin-bottom: 18px; }
+  .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 15px; }
+  .modal-content { background: white; padding: 20px; border-radius: 12px; max-width: 550px; width: 100%; max-height: 90vh; overflow-y: auto; }
+</style>
+
+
+<script>
+var p1 = "https:" + "//www.gstatic." + "com/firebasejs/9.23.0/";
+document.write('<script src="' + p1 + 'firebase-app-compat.js"><\/script>');
+document.write('<script src="' + p1 + 'firebase-auth-compat.js"><\/script>');
+document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>');
+</script>
+
+
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <img id="displayLogo" src="https://flaticon.com" alt="Logo">
+    <div>
+      <h1 id="displayCenterName">World Infotech Computer Education</h1>
+      <p id="displayAddress">T.V. Center चौक, पोलिस चौकी समोर, छत्रपती संभाजीनगर | 📞 8788042524</p>
+      <span class="badge-mkcl">अधिकृत MKCL केंद्र (MS-CIT & KLiC Courses)</span>
+    </div>
+  </div>
+  <div id="adminTopActions" class="hidden">
+    <button class="btn btn-orange" onclick="shareStudentLink()">🔗 शेअर विद्यार्थी फॉर्म</button>
+    <button class="btn btn-outline" onclick="openSettings()">⚙️ सेटिंग्ज</button>
+    <button class="btn btn-danger" onclick="logoutUser()">🚪 लॉगआउट</button>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<!-- PUBLIC STUDENT FORM -->
+<div id="publicFormView" class="container hidden">
+  <div class="card">
+       <div class="offer-banner">
+      <h3 style="margin:0 0 5px; color:#c2410c;">🎁 खास भेट: मोफत कोर्सची संधी!</h3>
+      <p style="margin:0; font-size:0.9rem;">आमच्या <b><span class="dynName">World Infotech Computer Education</span></b> मध्ये एन्क्वायरी केल्याबद्दल आम्ही तुम्हाला खालीलपैकी कोणताही <b>एक कोर्स (अधिकृत MKCL ERA लॉगिन आयडीसह) पूर्णपणे मोफत</b> देत आहोत! <br><span style="font-size:0.8rem; color:#7c2d12;"><i>(टीप: हा केवळ मोफत ई-लर्निंग व प्रात्यक्षिक कोर्स असून याचे प्रमाणपत्र मिळणार नाही.)</i></span></p>
+    </div>
+
+    <h2 style="margin-top:0; color:var(--primary);">📝 नवीन प्रवेश चौकशी फॉर्म</h2>
+    <form id="studentPublicForm" onsubmit="submitPublicEnquiry(event)">
+      <div class="grid-2">
+        <div class="form-group"><label>विद्यार्थ्याचे पूर्ण नाव *</label><input type="text" id="pubName" required placeholder="उदा. राहुल पाटील"></div>
+        <div class="form-group"><label>मोबाईल / WhatsApp नंबर *</label><input type="tel" id="pubMobile" required pattern="[0-9]{10}" maxlength="10" placeholder="१० अंकी मोबाईल नंबर"></div>
+        <div class="form-group"><label>सध्याचे शिक्षण *</label>
+          <select id="pubEdu" required>
+            <option value="">-- शिक्षण निवडा --</option>
+            <option>१०वी (10th)</option>
+            <option>१२वी (12th)</option>
+            <option>पदवी (BA / BCom / BSc)</option>
+            <option>इंजिनिअरिंग / डिप्लोमा</option>
+            <option>नोकरी / व्यवसाय / इतर</option>
+          </select>
+        </div>
+        <div class="form-group"><label>आवडलेला मुख्य कोर्स *</label><select id="pubCourse" required class="courseDropdown"></select></div>
+        <div class="form-group"><label>राहण्याचा भाग / एरिया *</label><input type="text" id="pubArea" required placeholder="उदा. T.V. Center, हडको, सिडको"></div>
+        <div class="form-group"><label>सोयीस्कर बॅच वेळ</label>
+          <select id="pubBatch">
+            <option>सकाळी (Morning)</option>
+            <option>दुपारी (Afternoon)</option>
+            <option>संध्याकाळी (Evening)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="background:#f0fdf4; padding:12px; border-radius:8px; border:1px solid #86efac;">
+        <label style="color:#15803d;">🎁 तुम्हाला कोणता मोफत (Free) कोर्स हवा आहे ते निवडा: *</label>
+        <select id="pubFreeCourse" required class="freeCourseDropdown"></select>
+      </div>
+      <div class="form-group"><label>मित्र / कोणाच्या रेफरन्सने आलात? (ऐच्छिक)</label><input type="text" id="pubRef" placeholder="मित्राचे नाव किंवा सोशल मीडिया"></div>
+      <button type="submit" class="btn btn-success" style="width:100%; justify-content:center; font-size:1.05rem; padding:12px;">✅ माहिती सबमिट करा</button>
+    </form>
+    <div id="pubSuccessBox" class="hidden" style="text-align:center; padding:20px;">
+      <h2 style="color:var(--success);">🎉 धन्यवाद! तुमची नोंदणी यशस्वी झाली आहे.</h2>
+      <p>तुमचा मोफत MKCL ERA लॉगिन आयडी आणि कोर्स माहितीसाठी खालील बटणावर क्लिक करा:</p>
+      <a id="pubWaBtn" href="#" target="_blank" class="btn btn-success" style="font-size:1rem; padding:12px 24px;">💬 WhatsApp वर मेसेज पाठवा</a>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="loginView" class="container" style="max-width:420px; margin-top:40px;">
+  <div class="card">
+    <h2 style="margin-top:0; text-align:center; color:var(--primary);">🔐 सेंटर ॲडमिन लॉगिन</h2>
+    <div class="form-group"><label>ईमेल आयडी</label><input type="email" id="loginEmail" placeholder="tumcha-email@gmail.com"></div>
+    <div class="form-group"><label>पासवर्ड</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="loginUser()">लॉगिन करा</button>
+    <p style="text-align:center; margin-top:12px;"><a href="#" onclick="resetPassword()" style="color:var(--primary); font-size:0.85rem;">पासवर्ड विसरलात? (Forgot Password)</a></p>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+<!-- ADMIN DASHBOARD -->
+<div id="adminDashboard" class="container hidden">
+  <div class="stats">
+    <div class="stat-box"><h3 id="statTotal">0</h3><p>एकूण एन्क्वायरी</p></div>
+    <div class="stat-box" style="border-color:#dc2626;"><h3 id="statNew" style="color:#dc2626;">0</h3><p>🔴 नवीन ऑनलाइन</p></div>
+    <div class="stat-box" style="border-color:#f97316;"><h3 id="statToday" style="color:#f97316;">0</h3><p>📅 आजचे फॉलो-अप</p></div>
+    <div class="stat-box" style="border-color:#16a34a;"><h3 id="statJoined" style="color:#16a34a;">0</h3><p>✅ ॲडमिशन पूर्ण</p></div>
+  </div>
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <button class="btn btn-primary" onclick="openModal('newEnquiryModal')">➕ नवीन ऑफिस एन्क्वायरी भरा</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="downloadJSONBackup()">📥 JSON बॅकअप</button>
+      <label class="btn btn-outline" style="margin:0;">📤 JSON रिस्टोअर <input type="file" accept=".json" onchange="restoreJSONBackup(event)" hidden></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="filterList('all', this)">सर्व एन्क्वायरी</div>
+      <div class="tab" onclick="filterList('new_online', this)">🔴 नवीन ऑनलाइन</div>
+      <div class="tab" onclick="filterList('today', this)">📅 आजचे फॉलो-अप</div>
+      <div class="tab" onclick="filterList('demo', this)">🎓 Demo Booked</div>
+      <div class="tab" onclick="filterList('joined', this)">✅ Joined</div>
+    </div>
+    <input type="text" id="searchInput" onkeyup="renderEnquiries()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल नंबर किंवा कोर्स शोधा...">
+  </div>
+  <div id="enquiryList"></div>
+</div>
+
+<!-- MODAL 1: NEW ENQUIRY -->
+<div id="newEnquiryModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">➕ नवीन ऑफिस एन्क्वायरी नोंदवा</h3>
+    <div class="form-group"><label>विद्यार्थ्याचे पूर्ण नाव *</label><input type="text" id="admName"></div>
+    <div class="form-group"><label>मोबाईल / WhatsApp नंबर *</label><input type="tel" id="admMobile" maxlength="10"></div>
+    <div class="grid-2">
+      <div class="form-group"><label>शिक्षण</label><input type="text" id="admEdu" placeholder="उदा. १२वी, BCom"></div>
+      <div class="form-group"><label>पत्ता / एरिया</label><input type="text" id="admArea" placeholder="T.V. Center"></div>
+    </div>
+    <div class="form-group"><label>मुख्य कोर्स (MS-CIT / KLiC) *</label><select id="admCourse" class="courseDropdown"></select></div>
+    <div class="form-group"><label>🎁 मोफत बोनस कोर्स</label><select id="admFreeCourse" class="freeCourseDropdown"></select></div>
+    <div class="grid-2">
+      <div class="form-group"><label>स्टेटस</label>
+        <select id="admStatus">
+          <option value="Interested">Interested</option>
+          <option value="Demo Booked">Demo Booked</option>
+          <option value="Call Back">Call Back</option>
+          <option value="Joined">Joined</option>
+          <option value="Not Interested">Not Interested</option>
+        </select>
+      </div>
+      <div class="form-group"><label>पुढील फॉलो-अप / डेमो तारीख</label><input type="date" id="admFollowDate"></div>
+    </div>
+    <div class="form-group"><label>रेफरन्स</label><input type="text" id="admRef"></div>
+    <div class="form-group">
+      <label>पहिला रिमार्क</label>
+      <div class="mic-wrap">
+        <input type="text" id="admRemark" placeholder="येथे बोला किंवा टाईप करा...">
+        <button type="button" class="btn btn-orange" onclick="startVoice('admRemark')">🎤 बोला</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:15px;">
+      <button class="btn btn-outline" onclick="closeModal('newEnquiryModal')">रद्द करा</button>
+      <button class="btn btn-success" onclick="saveAdminEnquiry()">💾 सेव्ह करा</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: FOLLOW UP -->
+<div id="followupModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">📞 फॉलो-अप आणि MKCL ERA अपडेट</h3>
+    <input type="hidden" id="fuId">
+    <p id="fuStudentInfo" style="font-weight:600; color:var(--primary);"></p>
+    <div class="grid-2">
+      <div class="form-group"><label>नवीन स्टेटस</label>
+        <select id="fuStatus">
+          <option value="Interested">Interested</option>
+          <option value="Demo Booked">Demo Booked</option>
+          <option value="Call Back">Call Back</option>
+          <option value="Joined">Joined</option>
+          <option value="Not Interested">Not Interested</option>
+        </select>
+      </div>
+      <div class="form-group"><label>पुढील फॉलो-अप / डेमो तारीख</label><input type="date" id="fuNextDate"></div>
+    </div>
+    <div class="form-group" style="background:#f0fdf4; padding:10px; border-radius:8px;">
+      <label>🆔 MKCL Free ERA Login ID</label>
+      <input type="text" id="fuEraId" placeholder="उदा. ERA123456">
+    </div>
+    <div class="form-group">
+      <label>विद्यार्थ्याने काय सांगितले? (नवीन नोंद)</label>
+      <div class="mic-wrap">
+        <textarea id="fuNote" rows="2" placeholder="माईक दाबून बोला किंवा टाईप करा..."></textarea>
+        <button type="button" class="btn btn-orange" onclick="startVoice('fuNote')">🎤</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('followupModal')">बंद करा</button>
+      <button class="btn btn-success" onclick="saveFollowup()">💾 अपडेट सेव्ह करा</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: SETTINGS -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">⚙️ सेंटर सेटिंग्ज</h3>
+    <div class="form-group"><label>क्लासचे नाव</label><input type="text" id="setCenterName"></div>
+    <div class="form-group"><label>पत्ता</label><input type="text" id="setAddress"></div>
+    <div class="form-group"><label>संपर्क / WhatsApp नंबर</label><input type="tel" id="setPhone" maxlength="10"></div>
+    <div class="form-group"><label>Google Review लिंक</label><input type="url" id="setReviewLink" placeholder="https://g.page..."></div>
+    <div class="form-group"><label>लोगो बदला</label><input type="file" accept="image/*" onchange="handleLogoUpload(event)"></div>
+    <div class="form-group"><label>मुख्य कोर्सेस यादी (प्रत्येक ओळीनंतर Enter दाबा)</label><textarea id="setCourses" rows="5"></textarea></div>
+    <div class="form-group"><label>मोफत बोनस कोर्सेस यादी (प्रत्येक ओळीनंतर Enter दाबा)</label><textarea id="setFreeCourses" rows="4"></textarea></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('settingsModal')">रद्द करा</button>
+      <button class="btn btn-primary" onclick="saveSettings()">💾 सेव्ह करा</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<script>
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyC8TmNXs8n6naWawLMWoJlVrIdSGpW4Gbk",
+  authDomain: "world-infotech.firebaseapp.com",
+  databaseURL: "https://world-infotech-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "world-infotech",
+  storageBucket: "world-infotech.firebasestorage.app",
+  messagingSenderId: "971531853152",
+  appId: "1:971531853152:web:a7aae8cb00d3e662329205"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+
+
+
+
+
+
+
+
+
+function getTodayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+const defaultCourses = [
+  "MS-CIT (Maharashtra State Certificate in IT)",
+  "KLiC Tally Prime with GST",
+  "KLiC Advanced Tally",
+  "KLiC Advanced Excel",
+  "KLiC Office Assistance",
+  "KLiC Data Entry & Data Management",
+  "KLiC English & Soft Skills",
+  "KLiC DTP (Photoshop & CorelDRAW)",
+  "KLiC Graphic Designing",
+  "KLiC Video Editing",
+  "KLiC AutoCAD",
+  "KLiC C & C++ Programming",
+  "KLiC Python Programming",
+  "KLiC Java",
+  "KLiC Web Designing (HTML, CSS, JS)",
+  "KLiC IT Hardware & Desktop Support",
+  "KLiC Cyber Security",
+  "KLiC AI-ML Basics",
+  "KLiC Digital Freelancing"
+];
+
+const defaultFreeCourses = [
+  "Free MKCL ERA Demo & Welcome Course",
+  "Free AI Tools & ChatGPT Basics",
+  "Free Career & Aptitude Guidance (Futurevedh)",
+  "Free Cyber Security & Digital Literacy",
+  "Free Basic Typing & Computer Awareness"
+];
+
+let appSettings = {
+  centerName: "World Infotech Computer Education",
+  address: "T.V. Center चौक, पोलिस चौकी समोर, छत्रपती संभाजीनगर",
+  phone: "8788042524",
+  logo: "https://flaticon.com",
+  reviewLink: "",
+  courses: defaultCourses,
+  freeCourses: defaultFreeCourses
+};
+
+let allEnquiries = [];
+let currentFilter = 'all';
+const isStudentForm = new URLSearchParams(window.location.search).get('form') === 'student';
+
+function applySettingsUI() {
+  document.getElementById('displayCenterName').innerText = appSettings.centerName;
+  document.querySelectorAll('.dynName').forEach(el => el.innerText = appSettings.centerName);
+  document.getElementById('displayAddress').innerHTML = `${appSettings.address} | 📞 ${appSettings.phone}`;
+  document.getElementById('displayLogo').src = appSettings.logo;
+
+  document.querySelectorAll('.courseDropdown').forEach(sel => {
+    sel.innerHTML = '<option value="">-- कोर्स निवडा --</option>' + appSettings.courses.map(c => `<option value="${c}">${c}</option>`).join('');
+  });
+  document.querySelectorAll('.freeCourseDropdown').forEach(sel => {
+    sel.innerHTML = appSettings.freeCourses.map(c => `<option value="${c}">${c}</option>`).join('');
+  });
+}
+
+applySettingsUI();
+
+if (isStudentForm) {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('publicFormView').classList.remove('hidden');
+} else {
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      document.getElementById('adminTopActions').classList.remove('hidden');
+      loadEnquiries();
+    } else {
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('adminDashboard').classList.add('hidden');
+      document.getElementById('adminTopActions').classList.add('hidden');
+    }
+  });
+}
+
+db.ref('settings').on('value', snap => {
+  if (snap.exists()) {
+    appSettings = { ...appSettings, ...snap.val() };
+    applySettingsUI();
+  }
+});
+
+
+</script>
+<script>
+
+ 
+
+
+function loginUser() {
+  var email = document.getElementById('loginEmail').value.trim();
+  var pass = document.getElementById('loginPass').value;
+  if (!email || !pass) return alert("कृपया ईमेल आणि पासवर्ड दोन्ही टाका.");
+  auth.signInWithEmailAndPassword(email, pass)
+    .catch(function(err) {
+      alert("लॉगिन अयशस्वी: " + err.message);
+    });
+}
+
+
+
+function logoutUser() { auth.signOut(); }
+
+function resetPassword() {
+  const email = document.getElementById('loginEmail').value;
+  if (!email) return alert("कृपया आधी तुमचा ईमेल आयडी वरच्या बॉक्समध्ये टाका.");
+  auth.sendPasswordResetEmail(email)
+    .then(() => alert("पासवर्ड रिसेट लिंक तुमच्या ईमेलवर पाठवली आहे!"))
+    .catch(err => alert(err.message));
+}
+
+</script>
+<script>
+
+
+
+
+
+
+
+function submitPublicEnquiry(e) {
+  e.preventDefault();
+  const data = {
+    name: document.getElementById('pubName').value,
+    mobile: document.getElementById('pubMobile').value,
+    edu: document.getElementById('pubEdu').value,
+    course: document.getElementById('pubCourse').value,
+    area: document.getElementById('pubArea').value,
+    batch: document.getElementById('pubBatch').value,
+    freeCourse: document.getElementById('pubFreeCourse').value,
+    ref: document.getElementById('pubRef').value || "Social Media",
+    status: "Interested",
+    isNewOnline: true,
+    eraId: "",
+    nextDate: getTodayStr(),
+    history: [{ date: new Date().toLocaleString('mr-IN'), note: `ऑनलाईन फॉर्म भरला (वेळ: ${document.getElementById('pubBatch').value})` }]
+  };
+  db.ref('enquiries').push(data).then(() => {
+    document.getElementById('studentPublicForm').classList.add('hidden');
+    document.getElementById('pubSuccessBox').classList.remove('hidden');
+    const msg = `नमस्कार सर, मी *${data.name}*.\nमी नुकताच *${appSettings.centerName}* चा ऑनलाईन एन्क्वायरी फॉर्म भरला आहे.\n📚 कोर्स: ${data.course}\n🎁 मोफत कोर्स निवड: ${data.freeCourse}`;
+    document.getElementById('pubWaBtn').href = `https://wa.me{appSettings.phone}?text=${encodeURIComponent(msg)}`;
+  });
+}
+
+function loadEnquiries() {
+  db.ref('enquiries').on('value', snap => {
+    allEnquiries = [];
+    snap.forEach(child => allEnquiries.unshift({ id: child.key, ...child.val() }));
+    localStorage.setItem('world_infotech_backup', JSON.stringify(allEnquiries));
+    updateStats();
+    renderEnquiries();
+  });
+}
+
+function updateStats() {
+  const today = getTodayStr();
+  document.getElementById('statTotal').innerText = allEnquiries.length;
+  document.getElementById('statNew').innerText = allEnquiries.filter(x => x.isNewOnline).length;
+  document.getElementById('statToday').innerText = allEnquiries.filter(x => x.nextDate === today && x.status !== 'Joined').length;
+  document.getElementById('statJoined').innerText = allEnquiries.filter(x => x.status === 'Joined').length;
+}
+
+function filterList(type, el) {
+  currentFilter = type;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderEnquiries();
+}
+
+function renderEnquiries() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const today = getTodayStr();
+  const filtered = allEnquiries.filter(item => {
+    const matchText = (item.name || '').toLowerCase().includes(q) || (item.mobile || '').includes(q) || (item.course || '').toLowerCase().includes(q);
+    if (!matchText) return false;
+    if (currentFilter === 'new_online') return item.isNewOnline;
+    if (currentFilter === 'today') return item.nextDate === today && item.status !== 'Joined';
+    if (currentFilter === 'demo') return item.status === 'Demo Booked';
+    if (currentFilter === 'joined') return item.status === 'Joined';
+    return true;
+  });
+
+  document.getElementById('enquiryList').innerHTML = filtered.map(item => `
+    <div class="enquiry-item">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div>
+          <strong style="font-size:1.1rem;">${item.name}</strong>
+          ${item.isNewOnline ? '<span class="tag tag-new">🔴 नवीन ऑनलाइन</span>' : ''}
+          <span class="tag tag-online">${item.status}</span>
+          ${item.eraId ? `<span class="tag tag-free">🆔 ERA: ${item.eraId}</span>` : ''}
+          <div style="font-size:0.85rem; color:#475569; margin-top:4px;">📞 <b>${item.mobile}</b> | 📚 <b>${item.course}</b> | 📍 ${item.area || '-'} (${item.edu || '-'})</div>
+          <div style="font-size:0.85rem; color:#15803d; margin-top:2px;">🎁 मोफत कोर्स: <b>${item.freeCourse || '-'}</b> | 📅 पुढील तारीख: <b>${item.nextDate || '-'}</b></div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-start;">
+          <a href="tel:${item.mobile}" class="btn btn-outline">📞 कॉल</a>
+          <button class="btn btn-success" onclick="sendWhatsApp('${item.id}')">💬 WhatsApp</button>
+          <button class="btn btn-primary" onclick="openFollowupModal('${item.id}')">📝 फॉलो-अप / ERA</button>
+          <button class="btn btn-danger" onclick="deleteEnquiry('${item.id}')">🗑️</button>
+        </div>
+      </div>
+      <div class="timeline">
+        <strong>फॉलो-अप इतिहास:</strong>
+        ${(item.history || []).map(h => `<div class="timeline-entry">🕒 <b>${h.date}:</b> ${h.note}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function saveAdminEnquiry() {
+  const name = document.getElementById('admName').value;
+  const mobile = document.getElementById('admMobile').value;
+  const course = document.getElementById('admCourse').value;
+  if (!name || !mobile || !course) return alert("नाव, मोबाईल आणि कोर्स आवश्यक आहे!");
+  const remark = document.getElementById('admRemark').value || "ऑफिसमध्ये प्रत्यक्ष भेट दिली.";
+  db.ref('enquiries').push({
+    name, mobile, course,
+    edu: document.getElementById('admEdu').value,
+    area: document.getElementById('admArea').value,
+    freeCourse: document.getElementById('admFreeCourse').value,
+    status: document.getElementById('admStatus').value,
+    nextDate: document.getElementById('admFollowDate').value,
+    ref: document.getElementById('admRef').value,
+    isNewOnline: false, eraId: "",
+    history: [{ date: new Date().toLocaleString('mr-IN'), note: remark }]
+  }).then(() => { closeModal('newEnquiryModal'); });
+}
+
+function openFollowupModal(id) {
+  const item = allEnquiries.find(x => x.id === id);
+  document.getElementById('fuId').value = id;
+  document.getElementById('fuStudentInfo').innerText = `${item.name} (${item.mobile}) - ${item.course}`;
+  document.getElementById('fuStatus').value = item.status;
+  document.getElementById('fuNextDate').value = item.nextDate || '';
+  document.getElementById('fuEraId').value = item.eraId || '';
+  document.getElementById('fuNote').value = '';
+  openModal('followupModal');
+}
+
+function saveFollowup() {
+  const id = document.getElementById('fuId').value;
+  const item = allEnquiries.find(x => x.id === id);
+  const note = document.getElementById('fuNote').value;
+  const history = item.history || [];
+  if (note.trim()) history.unshift({ date: new Date().toLocaleString('mr-IN'), note: note.trim() });
+  db.ref('enquiries/' + id).update({
+    status: document.getElementById('fuStatus').value,
+    nextDate: document.getElementById('fuNextDate').value,
+    eraId: document.getElementById('fuEraId').value,
+    isNewOnline: false, history
+  }).then(() => closeModal('followupModal'));
+}
+
+
+
+
+
+
+
+function deleteEnquiry(id) {
+  if (confirm("ही एन्क्वायरी डिलीट करायची का?")) db.ref('enquiries/' + id).remove();
+}
+
+
+function sendWhatsApp(id) {
+  var item = allEnquiries.find(function(x) { return x.id === id; });
+  var msg = "नमस्कार *" + item.name + "*,\n*" + appSettings.centerName + "* (अधिकृत MKCL केंद्र) मध्ये संपर्क साधल्याबद्दल धन्यवाद!\n\n📚 *कोर्स:* " + item.course + "\n🎁 *मोफत कोर्स:* " + item.freeCourse + "\n";
+  if (item.eraId) msg += "🆔 *मोफत MKCL ERA Login ID:* " + item.eraId + "\n";
+  if (item.status === "Demo Booked" && item.nextDate) msg += "🎓 *डेमो लेक्चर तारीख:* " + item.nextDate + "\n";
+  if (item.status === "Joined" && appSettings.reviewLink) msg += "\n⭐ आमच्या सेंटरला 5-Star Review नक्की द्या: " + appSettings.reviewLink + "\n";
+  msg += "\n📍 *पत्ता:* " + appSettings.address + "\n📞 *संपर्क:* " + appSettings.phone;
+
+  var url = "https:" + "//api.whatsapp." + "com/send?phone=91" + item.mobile + "&text=" + encodeURIComponent(msg);
+  window.location.href = url;
+}
+
+function shareStudentLink() {
+  var studentUrl = "https:" + "//worldinfotech-enquiry.netlify." + "app/?form=student";
+
+  var text = "🎓 *" + appSettings.centerName + "* (अधिकृत MKCL केंद्र)\n\n" +
+             "MS-CIT आणि सर्व KLiC कोर्सेससाठी आजच ऑनलाइन एन्क्वायरी फॉर्म भरा आणि *दिलेल्या कोर्सेस पैकी एक कोर्स मोफत मिळवा!* 🎁\n\n" +
+             "👇 फॉर्म भरण्यासाठी खालील निळ्या लिंकवर क्लिक करा:\n" + studentUrl;
+
+
+  var url = "https:" + "//api.whatsapp." + "com/send?text=" + encodeURIComponent(text);
+  window.location.href = url;
+}
+
+
+
+function startVoice(targetId) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return alert("कृपया व्हॉइस टायपिंगसाठी Google Chrome वापरा.");
+  const r = new SR();
+  r.lang = 'mr-IN';
+  r.start();
+  r.onresult = e => {
+    const el = document.getElementById(targetId);
+    el.value = (el.value + ' ' + e.results[0][0].transcript).trim();
+  };
+}
+
+function openSettings() {
+  document.getElementById('setCenterName').value = appSettings.centerName;
+  document.getElementById('setAddress').value = appSettings.address;
+  document.getElementById('setPhone').value = appSettings.phone;
+  document.getElementById('setReviewLink').value = appSettings.reviewLink || '';
+  document.getElementById('setCourses').value = appSettings.courses.join('\n');
+  document.getElementById('setFreeCourses').value = appSettings.freeCourses.join('\n');
+  openModal('settingsModal');
+}
+
+function handleLogoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { appSettings.logo = ev.target.result; };
+  reader.readAsDataURL(file);
+}
+
+function saveSettings() {
+  appSettings.centerName = document.getElementById('setCenterName').value;
+  appSettings.address = document.getElementById('setAddress').value;
+  appSettings.phone = document.getElementById('setPhone').value;
+  appSettings.reviewLink = document.getElementById('setReviewLink').value;
+  appSettings.courses = document.getElementById('setCourses').value.split('\n').map(x => x.trim()).filter(Boolean);
+  appSettings.freeCourses = document.getElementById('setFreeCourses').value.split('\n').map(x => x.trim()).filter(Boolean);
+  db.ref('settings').set(appSettings).then(() => {
+    alert("सेटिंग्ज सेव्ह झाल्या!");
+    closeModal('settingsModal');
+  });
+}
+
+function downloadJSONBackup() {
+  const blob = new Blob([JSON.stringify(allEnquiries, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `WorldInfotech_Backup_${getTodayStr()}.json`;
+  a.click();
+}
+
+function restoreJSONBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const list = JSON.parse(ev.target.result);
+      if (confirm(`${list.length} एन्क्वायरी रिस्टोअर करायच्या का?`)) {
+        list.forEach(item => {
+          const { id, ...clean } = item;
+          db.ref('enquiries').push(clean);
+        });
+        alert("डेटा रिस्टोअर झाला!");
+      }
+    } catch {
+      alert("चुकीची JSON फाईल!");
+    }
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
