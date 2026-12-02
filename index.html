@@ -195,16 +195,42 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
       <button class="btn btn-outline" onclick="exportERACSV()">📥 Excel डाउनलोड</button>
     </div>
   </div>
-    <div class="grid-2" style="margin-bottom:10px; background:#f0fdf4; padding:10px; border-radius:8px; border:1px solid #86efac;">
+        <div class="grid-2" style="margin-bottom:10px; background:#f0fdf4; padding:10px; border-radius:8px; border:1px solid #86efac;">
     <div>
-      <label style="font-size:0.8rem; color:#15803d;">📅 Admission Month (मेसेजसाठी)</label>
-      <input type="text" id="eraAdmMonth" value="November - 2026" placeholder="उदा. November - 2026">
+      <label style="font-size:0.8rem; color:#15803d;">📅 1) Admission Month निवडा</label>
+      <div style="display:flex; gap:6px;">
+        <select id="eraAdmMonth">
+          <option value="August - 2026">August - 2026</option>
+          <option value="September - 2026">September - 2026</option>
+          <option value="October - 2026" selected>October - 2026</option>
+          <option value="November - 2026">November - 2026</option>
+          <option value="December - 2026">December - 2026</option>
+          <option value="January - 2027">January - 2027</option>
+          <option value="February - 2027">February - 2027</option>
+          <option value="March - 2027">March - 2027</option>
+          <option value="April - 2027">April - 2027</option>
+          <option value="May - 2027">May - 2027</option>
+          <option value="June - 2027">June - 2027</option>
+        </select>
+        <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन महिना टाईप करा" onclick="addCustomDropdownOption('eraAdmMonth', 'नवीन Admission Month टाईप करा (उदा. July - 2027):')">✏️</button>
+      </div>
     </div>
     <div>
-      <label style="font-size:0.8rem; color:#15803d;">📝 Exam Month (मेसेजसाठी)</label>
-      <input type="text" id="eraExamMonth" value="February Exam - 2027" placeholder="उदा. February Exam - 2027">
+      <label style="font-size:0.8rem; color:#15803d;">📝 2) Exam Name / Month निवडा</label>
+      <div style="display:flex; gap:6px;">
+        <select id="eraExamMonth">
+          <option value="October Exam - 2026">October Exam - 2026</option>
+          <option value="December Exam - 2026" selected>December Exam - 2026</option>
+          <option value="February Exam - 2027">February Exam - 2027</option>
+          <option value="April Exam - 2027">April Exam - 2027</option>
+          <option value="June Exam - 2027">June Exam - 2027</option>
+          <option value="August Exam - 2027">August Exam - 2027</option>
+        </select>
+        <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन Exam Name टाईप करा" onclick="addCustomDropdownOption('eraExamMonth', 'नवीन Exam Name / Month टाईप करा (उदा. October Exam - 2027):')">✏️</button>
+      </div>
     </div>
   </div>
+
 
   <div class="grid-2" style="margin-bottom:10px;">
     <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
@@ -1020,6 +1046,21 @@ function deleteSelectedERA() {
     alert(checkedBoxes.length + " विद्यार्थी डिलीट झाले आहेत!");
   }
 }
+
+
+function addCustomDropdownOption(selectId, promptMsg) {
+  var sel = document.getElementById(selectId);
+  var customVal = prompt(promptMsg, sel.value);
+  if (customVal && customVal.trim() !== "") {
+    var cleanVal = customVal.trim();
+    var opt = document.createElement("option");
+    opt.value = cleanVal;
+    opt.text = cleanVal;
+    opt.selected = true;
+    sel.add(opt);
+  }
+}
+
 
 </script>
 </body>
