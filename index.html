@@ -728,7 +728,7 @@ function restoreJSONBackup(e) {
 }
 var mkclImportedStudents = [];
 
-var mkclImportedStudents = [];
+
 
 // ॲप उघडताच Firebase मधून कायमस्वरूपी ERA रिपोर्ट लोड करणे
 auth.onAuthStateChanged(function(user) {
@@ -747,10 +747,14 @@ auth.onAuthStateChanged(function(user) {
         document.getElementById("mkclImportSection").classList.remove("hidden");
         var filterSel = document.getElementById("mkclCourseFilter");
         var prevVal = filterSel.value;
-        filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + mkclImportedStudents.length + ')</option>';
-        coursesSet.forEach(function(c) {
-          filterSel.innerHTML += '<option value="' + c + '">' + c + '</option>';
-        });
+        filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + coursesSet.size + ')</option>';
+
+        filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + coursesSet.size + ')</option>';
+coursesSet.forEach(function(c) {
+  var cnt = mkclImportedStudents.filter(function(x) { return x.course === c; }).length;
+  filterSel.innerHTML += '<option value="' + c + '">' + c + ' (' + cnt + ')</option>';
+});
+
         if (prevVal) filterSel.value = prevVal;
         renderMKCLList();
       }
@@ -871,6 +875,34 @@ function exportERACSV() {
   a.download = "WorldInfotech_ERA_Report_" + getTodayStr() + ".csv";
   a.click();
 }
+// Learner Code (उदा. MH2609... किंवा MH2611...) वरून Admission आणि Exam Month आपोआप काढणे
+function getBatchDetails(learnerCode) {
+  var code = (learnerCode || "").toUpperCase();
+  // MH नंतरचे 4 अंक: उदा. 2609 = वर्ष 26, महिना 09
+  var match = code.match(/MH(\d{2})(\d{2})/);
+  var months = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  
+  if (match) {
+    var yr = 2000 + parseInt(match[1], 10);
+    var m = parseInt(match[2], 10);
+    if (m >= 1 && m <= 12) {
+      var admStr = months[m] + " - " + yr;
+      // साधारणपणे Admission नंतर ३ महिन्यांनी परीक्षा असते (उदा. Sept -> Dec, Nov -> Feb)
+      var examM = m + 3;
+      var examYr = yr;
+      if (examM > 12) {
+        examM = examM - 12;
+        examYr = yr + 1;
+      }
+      var examStr = months[examM] + " Exam - " + examYr;
+      return { adm: admStr, exam: examStr };
+    }
+  }
+  // जर कोड वेगळा असेल तर वरच्या बॉक्समधील डीफॉल्ट नाव घेणे
+  var defAdm = document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026";
+  var defExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "February Exam - 2027";
+  return { adm: defAdm, exam: defExam };
+}
 
 
 function sendMKCLCredentials(dbKey) {
@@ -913,8 +945,9 @@ function sendMKCLCredentials(dbKey) {
 
   } else {
     // 🎓 २. मुख्य कोर्ससाठीचा मेसेज (MS-CIT / KLiC - Admission & Exam Month सह)
-    var admMonth = (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026");
-    var examMonth = (document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "February Exam - 2027");
+        var batchInfo = getBatchDetails(s.learnerCode);
+    var admMonth = batchInfo.adm;
+    var examMonth = batchInfo.exam;
 
     msg = "🙏\n" +
           "🖥️ *WORLD INFOTECH COMPUTER EDUCATION* 🖥️\n" +
