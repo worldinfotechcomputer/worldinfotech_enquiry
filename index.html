@@ -168,6 +168,11 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
     <button class="btn btn-primary" onclick="openModal('newEnquiryModal')">➕ नवीन ऑफिस एन्क्वायरी भरा</button>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-outline" onclick="downloadJSONBackup()">📥 JSON बॅकअप</button>
+      <label class="btn btn-success" style="margin:0; cursor:pointer;">
+  🔑 ERA Credentials अपलोड (.CSV)
+  <input type="file" accept=".csv" onchange="importMKCLCSV(event)" hidden>
+</label>
+
       <label class="btn btn-outline" style="margin:0;">📤 JSON रिस्टोअर <input type="file" accept=".json" onchange="restoreJSONBackup(event)" hidden></label>
     </div>
   </div>
@@ -181,6 +186,33 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
     </div>
     <input type="text" id="searchInput" onkeyup="renderEnquiries()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल नंबर किंवा कोर्स शोधा...">
   </div>
+
+ <div id="mkclImportSection" class="card hidden" style="border-left: 5px solid #16a34a;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+    <h3 style="margin:0; color:#15803d;">🔑 MKCL ERA Credentials (Login ID & Password)</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="copyERAGroupList()">📋 ग्रुप यादी कॉपी</button>
+      <button class="btn btn-outline" onclick="exportERACSV()">📥 Excel डाउनलोड</button>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-bottom:10px;">
+    <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
+    <div style="display:flex; gap:8px;">
+      <select id="mkclCourseFilter" onchange="renderMKCLList()">
+        <option value="all">सर्व कोर्सेस</option>
+      </select>
+      <select id="mkclStatusFilter" onchange="renderMKCLList()">
+        <option value="all">सर्व स्टेटस</option>
+        <option value="pending">⏳ पाठवणे बाकी</option>
+        <option value="sent">✅ पाठवलेले</option>
+      </select>
+    </div>
+  </div>
+  <div id="mkclStudentList"></div>
+</div>
+
+
+
   <div id="enquiryList"></div>
 </div>
 
@@ -683,6 +715,180 @@ function restoreJSONBackup(e) {
   };
   reader.readAsText(file);
 }
+var mkclImportedStudents = [];
+
+var mkclImportedStudents = [];
+
+// ॲप उघडताच Firebase मधून कायमस्वरूपी ERA रिपोर्ट लोड करणे
+auth.onAuthStateChanged(function(user) {
+  if (user) {
+    db.ref('era_credentials').on('value', function(snap) {
+      mkclImportedStudents = [];
+      var coursesSet = new Set();
+      snap.forEach(function(child) {
+        var val = child.val();
+        val.dbKey = child.key;
+        mkclImportedStudents.unshift(val);
+        if (val.course) coursesSet.add(val.course);
+      });
+
+      if (mkclImportedStudents.length > 0) {
+        document.getElementById("mkclImportSection").classList.remove("hidden");
+        var filterSel = document.getElementById("mkclCourseFilter");
+        var prevVal = filterSel.value;
+        filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + mkclImportedStudents.length + ')</option>';
+        coursesSet.forEach(function(c) {
+          filterSel.innerHTML += '<option value="' + c + '">' + c + '</option>';
+        });
+        if (prevVal) filterSel.value = prevVal;
+        renderMKCLList();
+      }
+    });
+  }
+});
+
+// CSV फाईल अपलोड करून Firebase मध्ये कायमस्वरूपी सेव्ह करणे
+function importMKCLCSV(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var lines = ev.target.result.split(/\r?\n/).filter(function(l) { return l.trim() !== ""; });
+    var addedCount = 0;
+
+    for (var i = 1; i < lines.length; i++) {
+      var cols = lines[i].split(",");
+      if (cols.length >= 7) {
+        var lCode = cols[1].trim();
+        var exists = mkclImportedStudents.some(function(x) { return x.learnerCode === lCode; });
+        if (!exists && lCode) {
+          var st = {
+            learnerCode: lCode,
+            name: cols[2].trim(),
+            course: cols[3].trim(),
+            loginId: cols[4].trim(),
+            password: cols[5].trim(),
+            mobile: cols[6].trim().replace(/\D/g, "").slice(-10),
+            sent: false,
+            uploadDate: getTodayStr()
+          };
+          db.ref('era_credentials').push(st);
+          addedCount++;
+
+          // जर हा विद्यार्थी आधी एन्क्वायरीमध्ये असेल तर त्याचे स्टेटस Joined करणे
+          var matchEnq = allEnquiries.find(function(enq) { return enq.mobile === st.mobile; });
+          if (matchEnq) {
+            db.ref('enquiries/' + matchEnq.id).update({
+              status: "Joined",
+              eraId: st.loginId
+            });
+          }
+        }
+      }
+    }
+    alert(addedCount + " नवीन विद्यार्थ्यांचा ERA रिपोर्ट कायमस्वरूपी सेव्ह झाला आहे!");
+  };
+  reader.readAsText(file);
+}
+function renderMKCLList() {
+  var selectedCourse = document.getElementById("mkclCourseFilter").value;
+  var selectedStatus = document.getElementById("mkclStatusFilter").value;
+  var q = (document.getElementById("mkclSearchInput").value || "").toLowerCase();
+
+  var list = mkclImportedStudents.filter(function(s) {
+    var matchCourse = (selectedCourse === "all" || s.course === selectedCourse);
+    var matchStatus = (selectedStatus === "all" || (selectedStatus === "sent" && s.sent) || (selectedStatus === "pending" && !s.sent));
+    var matchText = (s.name || "").toLowerCase().includes(q) || (s.mobile || "").includes(q) || (s.learnerCode || "").toLowerCase().includes(q);
+    return matchCourse && matchStatus && matchText;
+  });
+
+  var sentCount = mkclImportedStudents.filter(function(s) { return s.sent; }).length;
+  var pendingCount = mkclImportedStudents.length - sentCount;
+
+  var summaryHtml = '<div style="background:#f8fafc; padding:8px 12px; border-radius:8px; margin-bottom:10px; font-size:0.85rem; display:flex; gap:15px; flex-wrap:wrap;">' +
+    '<span>📊 एकूण: <b>' + mkclImportedStudents.length + '</b></span>' +
+    '<span style="color:#15803d;">✅ मेसेज पाठवले: <b>' + sentCount + '</b></span>' +
+    '<span style="color:#b91c1c;">⏳ पाठवणे बाकी: <b>' + pendingCount + '</b></span>' +
+    '<span>🔎 फिल्टर निकाल: <b>' + list.length + '</b></span>' +
+  '</div>';
+
+  document.getElementById("mkclStudentList").innerHTML = summaryHtml + list.map(function(s) {
+    return '<div class="enquiry-item" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:' + (s.sent ? '#f0fdf4' : '#fff') + ';">' +
+      '<div>' +
+        '<strong>' + s.name + '</strong> ' + (s.sent ? '<span class="tag tag-free">✅ पाठवले</span>' : '<span class="tag tag-new">⏳ बाकी</span>') +
+        '<div style="font-size:0.85rem; color:#475569;">📚 ' + s.course + ' | 📞 <b>' + s.mobile + '</b> | 🆔 ' + s.learnerCode + '</div>' +
+        '<div style="font-size:0.85rem; color:#1e3a8a;">🔑 Login: <b>' + s.loginId + '</b> | Pass: <b>' + s.password + '</b></div>' +
+      '</div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+        '<a href="tel:' + s.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
+        '<button class="btn btn-success" onclick="sendMKCLCredentials(\'' + s.dbKey + '\')">💬 ERA Credentials पाठवा</button>' +
+        '<button class="btn btn-danger" onclick="deleteERAStudent(\'' + s.dbKey + '\')">🗑️</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function copyERAGroupList() {
+  var selectedCourse = document.getElementById("mkclCourseFilter").value;
+  var list = mkclImportedStudents.filter(function(s) {
+    return selectedCourse === "all" || s.course === selectedCourse;
+  });
+  if (list.length === 0) return alert("यादीत विद्यार्थी नाहीत.");
+
+  var title = selectedCourse === "all" ? "सर्व कोर्सेस" : selectedCourse;
+  var eraLink = "https:" + "//era.mkcl." + "org";
+  var txt = "🎓 *" + appSettings.centerName + "*\n📋 *" + title + " - ERA Login ID & Password यादी:*\n\n";
+  list.forEach(function(s, i) {
+    txt += (i + 1) + ". *" + s.name + "*\n   👤 ID: `" + s.loginId + "` | 🔑 Pass: `" + s.password + "`\n";
+  });
+  txt += "\n🌐 *लॉगिन वेबसाईट:* " + eraLink + "\n📍 *" + appSettings.centerName + "*";
+
+  navigator.clipboard.writeText(txt).then(function() {
+    alert("Login ID आणि Password सह संपूर्ण यादी कॉपी झाली आहे! आता WhatsApp ग्रुपवर Paste करा.");
+  });
+}
+
+function exportERACSV() {
+  if (mkclImportedStudents.length === 0) return alert("डाउनलोड करण्यासाठी डेटा नाही.");
+  var csv = "Sr No,Learner Code,Student Name,Course,Login ID,Password,Mobile,Status\n";
+  mkclImportedStudents.forEach(function(s, i) {
+    csv += (i + 1) + ',"' + s.learnerCode + '","' + s.name + '","' + s.course + '","' + s.loginId + '","' + s.password + '","' + s.mobile + '","' + (s.sent ? "Sent" : "Pending") + '"\n';
+  });
+  var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "WorldInfotech_ERA_Report_" + getTodayStr() + ".csv";
+  a.click();
+}
+
+
+function sendMKCLCredentials(dbKey) {
+  var s = mkclImportedStudents.find(function(x) { return x.dbKey === dbKey; });
+  if (!s) return;
+  db.ref('era_credentials/' + dbKey).update({ sent: true });
+
+  var eraLink = "https:" + "//era.mkcl." + "org";
+  var msg = "नमस्कार *" + s.name + "*,\n" +
+            "*" + appSettings.centerName + "* (अधिकृत MKCL केंद्र) मध्ये तुमचा *" + s.course + "* कोर्स यशस्वीरित्या कन्फर्म झाला आहे! 🎉\n\n" +
+            "तुमचे अधिकृत *MKCL ERA Credentials* खालीलप्रमाणे आहेत:\n" +
+            "🆔 *Learner Code:* " + s.learnerCode + "\n" +
+            "👤 *Login ID:* `" + s.loginId + "`\n" +
+            "🔑 *Password:* `" + s.password + "`\n" +
+            "🌐 *लॉगिन वेबसाईट:* " + eraLink + "\n\n" +
+            "📌 हे तपशील जपून ठेवा आणि आजच शिकायला सुरुवात करा!\n" +
+            "📍 *पत्ता:* " + appSettings.address + "\n" +
+            "📞 *संपर्क:* " + appSettings.phone;
+
+  var url = "https:" + "//api.whatsapp." + "com/send?phone=91" + s.mobile + "&text=" + encodeURIComponent(msg);
+  window.location.href = url;
+}
+
+function deleteERAStudent(dbKey) {
+  if (confirm("हा ERA रेकॉर्ड डिलीट करायचा का?")) {
+    db.ref('era_credentials/' + dbKey).remove();
+  }
+}
+
 </script>
 </body>
 </html>
