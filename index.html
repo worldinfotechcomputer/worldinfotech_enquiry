@@ -599,16 +599,16 @@ function sendWhatsApp(id) {
 }
 
 function shareStudentLink() {
-  var studentUrl = "https:" + "//worldinfotech-enquiry.netlify." + "app/?form=student";
+  var studentUrl = "https:" + "//worldinfotechcomputer.github." + "io/worldinfotech_enquiry/?form=student";
 
   var text = "🎓 *" + appSettings.centerName + "* (अधिकृत MKCL केंद्र)\n\n" +
              "MS-CIT आणि सर्व KLiC कोर्सेससाठी आजच ऑनलाइन एन्क्वायरी फॉर्म भरा आणि *दिलेल्या कोर्सेस पैकी एक कोर्स मोफत मिळवा!* 🎁\n\n" +
              "👇 फॉर्म भरण्यासाठी खालील निळ्या लिंकवर क्लिक करा:\n" + studentUrl;
 
-
   var url = "https:" + "//api.whatsapp." + "com/send?text=" + encodeURIComponent(text);
   window.location.href = url;
 }
+
 
 
 
