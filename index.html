@@ -723,6 +723,19 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
           <label>✍️ नोट्स मजकूर (येथे टाईप करा किंवा दुसऱ्या वेबसाइटवरून कॉपी-पेस्ट करा):</label>
           <textarea id="noteContentInput" rows="5" placeholder="महत्त्वाचे मुद्दे, शॉर्टकट कीज किंवा नोट्स येथे पेस्ट करा..."></textarea>
         </div>
+            <!-- स्वतंत्र Student Portal व Mock Exam टूलबार -->
+    <div class="card" style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #93c5fd; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div style="flex:1; min-width:240px;">
+        <strong style="color:#1e3a8a; font-size:0.95rem;">🎓 विद्यार्थी नोट्स व मोफत सराव परीक्षा पोर्टल लिंक:</strong>
+        <input type="text" id="studentPortalUrlBox" readonly style="margin-top:4px; background:#fff; font-size:0.82rem; color:#1e293b; font-weight:600;" value="https://github.io">
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="copyStudentPortalLink()">📋 लिंक कॉपी करा</button>
+        <button type="button" class="btn btn-success" onclick="window.open('?portal=student', '_blank')">🚀 पोर्टल उघडून पहा</button>
+        <button type="button" class="btn btn-orange" onclick="shareStudentPortalWA()">📲 WhatsApp वर शेअर</button>
+      </div>
+    </div>
+
 
         <div class="grid-2">
           <div class="form-group">
@@ -3115,12 +3128,36 @@ function shareTopperWhatsApp() {
 
 // 1. कोर्सनिहाय नोट्स सेव्ह करणे व विद्यार्थ्यांचे प्रश्न हाताळणे
 function copyStudentPortalLink() {
-  var baseUrl = window.location.href.split('?')[0];
-  var portalUrl = baseUrl + "?portal=student";
-  navigator.clipboard.writeText(portalUrl).then(function() {
-    alert("Student Notes & Mock Exam Portal लिंक कॉपी झाली आहे:\n" + portalUrl);
-  });
+  var box = document.getElementById("studentPortalUrlBox");
+  var portalUrl = box ? box.value : (window.location.href.split('?')[0] + "?portal=student");
+  if (box) {
+    box.select();
+    box.setSelectionRange(0, 99999);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(portalUrl).then(function() {
+      alert("✅ Student Portal लिंक कॉपी झाली आहे:\n" + portalUrl);
+    }).catch(function() {
+      document.execCommand("copy");
+      alert("✅ Student Portal लिंक कॉपी झाली आहे:\n" + portalUrl);
+    });
+  } else {
+    document.execCommand("copy");
+    alert("✅ Student Portal लिंक कॉपी झाली आहे:\n" + portalUrl);
+  }
 }
+
+function shareStudentPortalWA() {
+  var portalUrl = "https://github.io";
+  var msg = "🎓 *World Infotech Computer Education — स्टडी नोट्स व मोफत सराव परीक्षा पोर्टल* 🎓\n\n" +
+            "नमस्कार विद्यार्थी मित्रांनो,\n" +
+            "तुमच्या कोर्सच्या महत्त्वाच्या नोट्स आणि मोफत ऑनलाईन सराव परीक्षा (Mock Test) देण्यासाठी खालील लिंकवर क्लिक करा:\n\n" +
+            "🔗 *Portal Link:* " + portalUrl + "\n\n" +
+            "🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन, छत्रपती संभाजीनगर*\n" +
+            "📞 *संपर्क: 9850195065 | WhatsApp: 8788042524*";
+  window.open("https://wa.me" + encodeURIComponent(msg), "_blank");
+}
+
 
 function saveCourseNote() {
   var course = document.getElementById("noteCourseSelect").value;
