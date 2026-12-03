@@ -49,6 +49,19 @@
   .offer-banner { background: linear-gradient(90deg, #fff7ed, #ffedd5); border: 2px dashed var(--secondary); padding: 15px; border-radius: 10px; margin-bottom: 18px; }
   .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 15px; }
   .modal-content { background: white; padding: 20px; border-radius: 12px; max-width: 550px; width: 100%; max-height: 90vh; overflow-y: auto; }
+    /* आडवा मेनू बार (Horizontal Top Menu Bar) */
+  .top-nav { background: #ffffff; border-bottom: 2px solid #e2e8f0; padding: 10px 15px; display: flex; gap: 8px; overflow-x: auto; position: sticky; top: 0; z-index: 900; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+  .nav-item { padding: 10px 16px; border-radius: 10px; border: none; background: transparent; color: #475569; font-weight: 600; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: 0.2s; }
+  .nav-item:hover { background: #f1f5f9; color: var(--primary); }
+  .nav-item.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(30,58,138,0.25); }
+  .nav-badge { background: #dc2626; color: white; font-size: 0.72rem; padding: 2px 7px; border-radius: 12px; font-weight: 700; }
+  .nav-badge-orange { background: var(--secondary); color: white; font-size: 0.72rem; padding: 2px 7px; border-radius: 12px; font-weight: 700; }
+  .greeting-card { background: linear-gradient(135deg, #eff6ff, #dbeafe); border-left: 5px solid var(--primary); padding: 16px 20px; border-radius: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .prog-row { margin-bottom: 10px; }
+  .prog-label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .prog-track { background: #e2e8f0; height: 10px; border-radius: 8px; overflow: hidden; }
+  .prog-fill { background: linear-gradient(90deg, var(--primary), #3b82f6); height: 100%; border-radius: 8px; transition: 0.4s; }
+
 </style>
 
 
@@ -141,7 +154,9 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
 <div id="loginView" class="container" style="max-width:420px; margin-top:40px;">
   <div class="card">
     <h2 style="margin-top:0; text-align:center; color:var(--primary);">🔐 सेंटर ॲडमिन लॉगिन</h2>
-    <div class="form-group"><label>ईमेल आयडी</label><input type="email" id="loginEmail" placeholder="tumcha-email@gmail.com"></div>
+    
+    <div class="form-group"><label>👤 Username किंवा Email</label><input type="text" id="loginEmail" placeholder="उदा. worldinfotech"></div>
+
     <div class="form-group"><label>पासवर्ड</label><input type="password" id="loginPass" placeholder="••••••••"></div>
     <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="loginUser()">लॉगिन करा</button>
     <p style="text-align:center; margin-top:12px;"><a href="#" onclick="resetPassword()" style="color:var(--primary); font-size:0.85rem;">पासवर्ड विसरलात? (Forgot Password)</a></p>
@@ -157,103 +172,157 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
 
 
 <!-- ADMIN DASHBOARD -->
-<div id="adminDashboard" class="container hidden">
-  <div class="stats">
-    <div class="stat-box"><h3 id="statTotal">0</h3><p>एकूण एन्क्वायरी</p></div>
-    <div class="stat-box" style="border-color:#dc2626;"><h3 id="statNew" style="color:#dc2626;">0</h3><p>🔴 नवीन ऑनलाइन</p></div>
-    <div class="stat-box" style="border-color:#f97316;"><h3 id="statToday" style="color:#f97316;">0</h3><p>📅 आजचे फॉलो-अप</p></div>
-    <div class="stat-box" style="border-color:#16a34a;"><h3 id="statJoined" style="color:#16a34a;">0</h3><p>✅ ॲडमिशन पूर्ण</p></div>
-  </div>
-  <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-    <button class="btn btn-primary" onclick="openModal('newEnquiryModal')">➕ नवीन ऑफिस एन्क्वायरी भरा</button>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-outline" onclick="downloadJSONBackup()">📥 JSON बॅकअप</button>
-      <label class="btn btn-success" style="margin:0; cursor:pointer;">
-  🔑 ERA Credentials अपलोड (.CSV)
-  <input type="file" accept=".csv" onchange="importMKCLCSV(event)" hidden>
-</label>
-
-      <label class="btn btn-outline" style="margin:0;">📤 JSON रिस्टोअर <input type="file" accept=".json" onchange="restoreJSONBackup(event)" hidden></label>
-    </div>
-  </div>
-  <div class="card">
-    <div class="tabs">
-      <div class="tab active" onclick="filterList('all', this)">सर्व एन्क्वायरी</div>
-      <div class="tab" onclick="filterList('new_online', this)">🔴 नवीन ऑनलाइन</div>
-      <div class="tab" onclick="filterList('today', this)">📅 आजचे फॉलो-अप</div>
-      <div class="tab" onclick="filterList('demo', this)">🎓 Demo Booked</div>
-      <div class="tab" onclick="filterList('joined', this)">✅ Joined</div>
-    </div>
-    <input type="text" id="searchInput" onkeyup="renderEnquiries()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल नंबर किंवा कोर्स शोधा...">
+<!-- ADMIN DASHBOARD -->
+<div id="adminDashboard" class="hidden">
+  <!-- आडवा मेनू बार (Horizontal Menu Bar) -->
+  <div class="top-nav">
+    <button class="nav-item active" onclick="switchMenuTab('tabHome', this)">🏠 डॅशबोर्ड</button>
+    <button class="nav-item" onclick="switchMenuTab('tabEnquiries', this)">📋 एन्क्वायरी व्यवस्थापन <span id="badgeEnq" class="nav-badge hidden">0</span></button>
+    <button class="nav-item" onclick="switchMenuTab('tabERA', this)">🔑 ERA Credentials <span id="badgeERA" class="nav-badge-orange hidden">0</span></button>
+    <button class="nav-item" onclick="switchMenuTab('tabBackup', this)">💾 बॅकअप व रिपोर्ट्स</button>
+    <button class="nav-item" onclick="openSettings()">⚙️ सेटिंग्ज</button>
   </div>
 
- <div id="mkclImportSection" class="card" style="border-left: 5px solid #16a34a;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-    <h3 style="margin:0; color:#15803d;">🔑 MKCL ERA Credentials (Login ID & Password)</h3>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-outline" onclick="copyERAGroupList()">📋 ग्रुप यादी कॉपी</button>
-      <button class="btn btn-outline" onclick="exportERACSV()">📥 Excel डाउनलोड</button>
+  <div class="container">
+    <!-- १. मुख्य डॅशबोर्ड स्क्रीन (First Screen) -->
+    <div id="tabHome" class="menu-section">
+      <div class="greeting-card">
+        <div>
+          <h2 style="margin:0; font-size:1.15rem; color:var(--primary);">🙏 सुप्रभात, World Infotech Computer Education!</h2>
+          <p id="liveDateText" style="margin:4px 0 0; font-size:0.85rem; color:#334155;">आजची तारीख लोड होत आहे...</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="switchMenuTab('tabEnquiries'); openModal('newEnquiryModal');">➕ नवीन ऑफिस एन्क्वायरी</button>
+          <button class="btn btn-orange" onclick="shareStudentLink()">🔗 विद्यार्थी फॉर्म शेअर</button>
+          <button class="btn btn-success" onclick="switchMenuTab('tabERA')">🔑 ERA Credentials पहा</button>
+        </div>
+      </div>
+
+      <!-- ६ स्टॅटिस्टिक्स कार्ड्स -->
+      <div class="stats">
+        <div class="stat-box"><h3 id="statTotal">0</h3><p>एकूण एन्क्वायरी</p></div>
+        <div class="stat-box" style="border-color:#dc2626;"><h3 id="statNew" style="color:#dc2626;">0</h3><p>नवीन ऑनलाइन</p></div>
+        <div class="stat-box" style="border-color:#f97316;"><h3 id="statToday" style="color:#f97316;">0</h3><p>आजचे फॉलो-अप</p></div>
+        <div class="stat-box" style="border-color:#16a34a;"><h3 id="statJoined" style="color:#16a34a;">0</h3><p>ॲडमिशन पूर्ण</p></div>
+        <div class="stat-box" style="border-color:#2563eb;"><h3 id="statERATotal" style="color:#2563eb;">0</h3><p>एकूण MKCL ERA</p></div>
+        <div class="stat-box" style="border-color:#9333ea;"><h3 id="statERAPending" style="color:#9333ea;">0</h3><p>ERA मेसेज बाकी</p></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0; color:var(--primary); font-size:1rem;">📊 कोर्सनुसार एन्क्वायरी प्रमाण</h3>
+          <div id="courseChartBox"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0; color:#dc2626; font-size:1rem;">🔔 आजचे तातडीचे फॉलो-अप / नवीन फॉर्म</h3>
+          <div id="dashboardUrgentList"></div>
+        </div>
+      </div>
     </div>
-  </div>
+
+    <!-- २. एन्क्वायरी व्यवस्थापन स्क्रीन -->
+    <div id="tabEnquiries" class="menu-section hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0; color:var(--primary);">📋 सर्व एन्क्वायरी व फॉलो-अप</h3>
+        <button class="btn btn-primary" onclick="openModal('newEnquiryModal')">➕ नवीन ऑफिस एन्क्वायरी भरा</button>
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" onclick="filterList('all', this)">सर्व एन्क्वायरी</div>
+          <div class="tab" onclick="filterList('new_online', this)">🔴 नवीन ऑनलाइन</div>
+          <div class="tab" onclick="filterList('today', this)">📅 आजचे फॉलो-अप</div>
+          <div class="tab" onclick="filterList('demo', this)">🎓 Demo Booked</div>
+          <div class="tab" onclick="filterList('joined', this)">✅ Joined</div>
+        </div>
+        <input type="text" id="searchInput" onkeyup="renderEnquiries()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल नंबर किंवा कोर्स शोधा...">
+      </div>
+      <div id="enquiryList"></div>
+    </div>
+
+    <!-- ३. MKCL ERA Credentials स्क्रीन -->
+    <div id="tabERA" class="menu-section hidden">
+      <div id="mkclImportSection" class="card" style="border-left: 5px solid #16a34a;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="margin:0; color:#15803d;">🔑 MKCL ERA Credentials (Login ID & Password)</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-success" style="margin:0; cursor:pointer;">
+              🔑 ERA Credentials अपलोड (.CSV)
+              <input type="file" accept=".csv" onchange="importMKCLCSV(event)" hidden>
+            </label>
+            <button class="btn btn-outline" onclick="copyERAGroupList()">📋 ग्रुप यादी कॉपी</button>
+            <button class="btn btn-outline" onclick="exportERACSV()">📥 Excel डाउनलोड</button>
+          </div>
+        </div>
         <div class="grid-2" style="margin-bottom:10px; background:#f0fdf4; padding:10px; border-radius:8px; border:1px solid #86efac;">
-    <div>
-      <label style="font-size:0.8rem; color:#15803d;">📅 1) Admission Month निवडा</label>
-      <div style="display:flex; gap:6px;">
-        <select id="eraAdmMonth">
-          <option value="August - 2026">August - 2026</option>
-          <option value="September - 2026">September - 2026</option>
-          <option value="October - 2026" selected>October - 2026</option>
-          <option value="November - 2026">November - 2026</option>
-          <option value="December - 2026">December - 2026</option>
-          <option value="January - 2027">January - 2027</option>
-          <option value="February - 2027">February - 2027</option>
-          <option value="March - 2027">March - 2027</option>
-          <option value="April - 2027">April - 2027</option>
-          <option value="May - 2027">May - 2027</option>
-          <option value="June - 2027">June - 2027</option>
-        </select>
-        <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन महिना टाईप करा" onclick="addCustomDropdownOption('eraAdmMonth', 'नवीन Admission Month टाईप करा (उदा. July - 2027):')">✏️</button>
+          <div>
+            <label style="font-size:0.8rem; color:#15803d;">📅 1) Admission Month निवडा</label>
+            <div style="display:flex; gap:6px;">
+              <select id="eraAdmMonth">
+                <option value="August - 2026">August - 2026</option>
+                <option value="September - 2026">September - 2026</option>
+                <option value="October - 2026" selected>October - 2026</option>
+                <option value="November - 2026">November - 2026</option>
+                <option value="December - 2026">December - 2026</option>
+                <option value="January - 2027">January - 2027</option>
+                <option value="February - 2027">February - 2027</option>
+                <option value="March - 2027">March - 2027</option>
+                <option value="April - 2027">April - 2027</option>
+                <option value="May - 2027">May - 2027</option>
+                <option value="June - 2027">June - 2027</option>
+              </select>
+              <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन महिना टाईप करा" onclick="addCustomDropdownOption('eraAdmMonth', 'नवीन Admission Month टाईप करा (उदा. July - 2027):')">✏️</button>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem; color:#15803d;">📝 2) Exam Name / Month निवडा</label>
+            <div style="display:flex; gap:6px;">
+              <select id="eraExamMonth" onchange="renderMKCLList()">
+                <option value="October Exam - 2026">October Exam - 2026</option>
+                <option value="December Exam - 2026" selected>December Exam - 2026</option>
+                <option value="February Exam - 2027">February Exam - 2027</option>
+                <option value="April Exam - 2027">April Exam - 2027</option>
+                <option value="June Exam - 2027">June Exam - 2027</option>
+                <option value="August Exam - 2027">August Exam - 2027</option>
+              </select>
+              <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन Exam Name टाईप करा" onclick="addCustomDropdownOption('eraExamMonth', 'नवीन Exam Name / Month टाईप करा (उदा. October Exam - 2027):')">✏️</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
+          <div style="display:flex; gap:8px;">
+            <select id="mkclCourseFilter" onchange="renderMKCLList()">
+              <option value="all">सर्व कोर्सेस</option>
+            </select>
+            <select id="mkclStatusFilter" onchange="renderMKCLList()">
+              <option value="all">सर्व स्टेटस</option>
+              <option value="pending">⏳ पाठवणे बाकी</option>
+              <option value="sent">✅ पाठवलेले</option>
+            </select>
+          </div>
+        </div>
+        <div id="mkclStudentList"></div>
       </div>
     </div>
-    <div>
-      <label style="font-size:0.8rem; color:#15803d;">📝 2) Exam Name / Month निवडा</label>
-      <div style="display:flex; gap:6px;">
-        
-          <select id="eraExamMonth" onchange="renderMKCLList()">
 
-          <option value="October Exam - 2026">October Exam - 2026</option>
-          <option value="December Exam - 2026" selected>December Exam - 2026</option>
-          <option value="February Exam - 2027">February Exam - 2027</option>
-          <option value="April Exam - 2027">April Exam - 2027</option>
-          <option value="June Exam - 2027">June Exam - 2027</option>
-          <option value="August Exam - 2027">August Exam - 2027</option>
-        </select>
-        <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन Exam Name टाईप करा" onclick="addCustomDropdownOption('eraExamMonth', 'नवीन Exam Name / Month टाईप करा (उदा. October Exam - 2027):')">✏️</button>
+    <!-- ४. बॅकअप व रिपोर्ट्स स्क्रीन -->
+    <div id="tabBackup" class="menu-section hidden">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);">💾 डेटा बॅकअप आणि Excel रिपोर्ट्स</h3>
+        <p style="font-size:0.9rem; color:#475569;">तुमच्या सेंटरचा सर्व एन्क्वायरी व ERA डेटा सुरक्षित ठेवण्यासाठी किंवा Excel मध्ये पाहण्यासाठी खालील पर्याय वापरा:</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:15px;">
+          <button class="btn btn-primary" onclick="downloadJSONBackup()">📥 संपूर्ण JSON बॅकअप घ्या</button>
+          <label class="btn btn-outline" style="margin:0; cursor:pointer;">📤 JSON बॅकअप रिस्टोअर करा<input type="file" accept=".json" onchange="restoreJSONBackup(event)" hidden></label>
+          <button class="btn btn-success" onclick="exportERACSV()">📊 ERA Credentials Excel डाउनलोड</button>
+        </div>
       </div>
     </div>
   </div>
-
-
-  <div class="grid-2" style="margin-bottom:10px;">
-    <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
-    <div style="display:flex; gap:8px;">
-      <select id="mkclCourseFilter" onchange="renderMKCLList()">
-        <option value="all">सर्व कोर्सेस</option>
-      </select>
-      <select id="mkclStatusFilter" onchange="renderMKCLList()">
-        <option value="all">सर्व स्टेटस</option>
-        <option value="pending">⏳ पाठवणे बाकी</option>
-        <option value="sent">✅ पाठवलेले</option>
-      </select>
-    </div>
-  </div>
-  <div id="mkclStudentList"></div>
 </div>
 
 
 
-  <div id="enquiryList"></div>
-</div>
+
 
 <!-- MODAL 1: NEW ENQUIRY -->
 <div id="newEnquiryModal" class="modal hidden">
@@ -471,6 +540,72 @@ db.ref('settings').on('value', snap => {
     applySettingsUI();
   }
 });
+function switchMenuTab(sectionId, btnEl) {
+  document.querySelectorAll('.menu-section').forEach(function(sec) { sec.classList.add('hidden'); });
+  document.getElementById(sectionId).classList.remove('hidden');
+
+  document.querySelectorAll('.nav-item').forEach(function(b) { b.classList.remove('active'); });
+  if (btnEl) {
+    btnEl.classList.add('active');
+  } else {
+    var autoBtn = document.querySelector('.nav-item[onclick*="' + sectionId + '"]');
+    if (autoBtn) autoBtn.classList.add('active');
+  }
+}
+
+function updateEnhancedDashboard() {
+  // आजची तारीख दाखवणे
+  var now = new Date();
+  var opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  var dEl = document.getElementById('liveDateText');
+  if (dEl) dEl.innerText = "आज: " + now.toLocaleDateString('mr-IN', opts);
+
+  // ERA आकडेवारी आणि मेनू बॅज अपडेट करणे
+  var eraTotal = (typeof mkclImportedStudents !== 'undefined') ? mkclImportedStudents.length : 0;
+  var eraPending = (typeof mkclImportedStudents !== 'undefined') ? mkclImportedStudents.filter(function(x) { return !x.sent; }).length : 0;
+  if (document.getElementById('statERATotal')) document.getElementById('statERATotal').innerText = eraTotal;
+  if (document.getElementById('statERAPending')) document.getElementById('statERAPending').innerText = eraPending;
+
+  var bERA = document.getElementById('badgeERA');
+  if (bERA) {
+    bERA.innerText = eraPending;
+    if (eraPending > 0) bERA.classList.remove('hidden'); else bERA.classList.add('hidden');
+  }
+
+  // कोर्स प्रोग्रेस बार आणि तातडीचे फॉलो-अप अपडेट करणे
+  if (typeof allEnquiries !== 'undefined') {
+    var today = getTodayStr();
+    var urgent = allEnquiries.filter(function(x) { return x.isNewOnline || (x.nextDate === today && x.status !== 'Joined'); });
+    var bEnq = document.getElementById('badgeEnq');
+    if (bEnq) {
+      bEnq.innerText = urgent.length;
+      if (urgent.length > 0) bEnq.classList.remove('hidden'); else bEnq.classList.add('hidden');
+    }
+
+    var urgBox = document.getElementById('dashboardUrgentList');
+    if (urgBox) {
+      urgBox.innerHTML = urgent.length === 0 ? '<p style="color:#16a34a; font-size:0.88rem;">✅ आज कोणताही तातडीचा फॉलो-अप बाकी नाही!</p>' :
+        urgent.slice(0, 5).map(function(u) {
+          return '<div style="padding:8px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">' +
+            '<div><b>' + u.name + '</b><br><span style="font-size:0.78rem; color:#64748b;">' + u.course + ' | ' + u.mobile + '</span></div>' +
+            '<button class="btn btn-primary" style="padding:5px 10px; font-size:0.78rem;" onclick="switchMenuTab(\'tabEnquiries\')">पहा</button>' +
+          '</div>';
+        }).join('');
+    }
+
+    var courseCounts = {};
+    allEnquiries.forEach(function(e) { courseCounts[e.course] = (courseCounts[e.course] || 0) + 1; });
+    var chartBox = document.getElementById('courseChartBox');
+    if (chartBox) {
+      var totalE = allEnquiries.length || 1;
+      chartBox.innerHTML = Object.keys(courseCounts).map(function(c) {
+        var pct = Math.round((courseCounts[c] / totalE) * 100);
+        return '<div class="prog-row"><div class="prog-label"><span>' + c + '</span><span>' + courseCounts[c] + ' (' + pct + '%)</span></div>' +
+          '<div class="prog-track"><div class="prog-fill" style="width:' + pct + '%;"></div></div></div>';
+      }).join('') || '<p style="color:#64748b; font-size:0.85rem;">अद्याप एन्क्वायरी डेटा नाही.</p>';
+    }
+  }
+}
 
 
 </script>
@@ -478,37 +613,50 @@ db.ref('settings').on('value', snap => {
 
  
 
+const adminUsernames = {
+  "worldinfotech": "तुमचा-खरा-ईमेल@gmail.com",
+  "admin": "तुमचा-खरा-ईमेल@gmail.com"
+};
+
+function resolveLoginEmail(inputVal) {
+  var clean = (inputVal || "").trim().toLowerCase();
+  if (adminUsernames[clean]) {
+    return adminUsernames[clean];
+  }
+  return clean;
+}
 
 function loginUser() {
-  var email = document.getElementById('loginEmail').value.trim();
+  var rawInput = document.getElementById('loginEmail').value;
   var pass = document.getElementById('loginPass').value;
-  if (!email || !pass) return alert("कृपया ईमेल आणि पासवर्ड दोन्ही टाका.");
-  auth.signInWithEmailAndPassword(email, pass)
+  if (!rawInput || !pass) return alert("कृपया Username आणि Password दोन्ही टाका.");
+
+  var realEmail = resolveLoginEmail(rawInput);
+  auth.signInWithEmailAndPassword(realEmail, pass)
     .catch(function(err) {
       alert("लॉगिन अयशस्वी: " + err.message);
     });
 }
 
-
-
 function logoutUser() { auth.signOut(); }
 
 function resetPassword() {
-  const email = document.getElementById('loginEmail').value;
-  if (!email) return alert("कृपया आधी तुमचा ईमेल आयडी वरच्या बॉक्समध्ये टाका.");
-  auth.sendPasswordResetEmail(email)
-    .then(() => alert("पासवर्ड रिसेट लिंक तुमच्या ईमेलवर पाठवली आहे!"))
-    .catch(err => alert(err.message));
+  var rawInput = document.getElementById('loginEmail').value;
+  if (!rawInput) return alert("कृपया वरच्या बॉक्समध्ये तुमचा Username (उदा. worldinfotech) किंवा Email टाका.");
+
+  var realEmail = resolveLoginEmail(rawInput);
+  auth.sendPasswordResetEmail(realEmail)
+    .then(function() {
+      alert("तुमच्या नोंदणीकृत ईमेलवर (" + realEmail + ") पासवर्ड रिसेट लिंक पाठवली आहे! कृपया Gmail तपासा.");
+    })
+    .catch(function(err) {
+      alert("त्रुटी: " + err.message);
+    });
 }
+
 
 </script>
 <script>
-
-
-
-
-
-
 
 function submitPublicEnquiry(e) {
   e.preventDefault();
@@ -885,6 +1033,8 @@ function renderMKCLList() {
       '</div>' +
     '</div>';
   }).join("");
+   updateEnhancedDashboard();
+
 
 }
 
