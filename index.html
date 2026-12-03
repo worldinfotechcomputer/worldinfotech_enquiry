@@ -3344,7 +3344,9 @@ db.ref('mock_otp_requests').on('value', function(snap) {
 function sendStudentMockOTP(key, mobile, name, otp) {
   db.ref('mock_otp_requests/' + key).update({ sent: true });
   var msg = "🙏 *नमस्कार " + name + "!*\n*World Infotech Computer Education* च्या मोफत ऑनलाईन सराव परीक्षेसाठी आपला Verification OTP कोड खालीलप्रमाणे आहे:\n\n🔐 *OTP Code:* *" + otp + "*\n\nहा कोड पोर्टलवर टाकून आपण आपली सराव परीक्षा सुरू करू शकता. शुभेच्छा! 🎓✨\n🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन, छत्रपती संभाजीनगर*";
-  window.open("https://wa.me" + mobile + "?text=" + encodeURIComponent(msg), "_blank");
+ 
+  window.open("https:" + "//wa.me/" + "91" + mobile + "?text=" + encodeURIComponent(msg), "_blank");
+
 }
 
 
