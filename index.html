@@ -542,6 +542,8 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
               <option value="sent">✅ पाठवलेले</option>
             </select>
                         <select id="mkclPayFilter" onchange="renderMKCLList()">
+      <button type="button" class="btn btn-primary" onclick="showAllMKCLStudents()">📋 सर्व विद्यार्थी दाखवा (Show All)</button>
+
               <option value="all">सर्व फी स्टेटस</option>
               <option value="Partial Paid">🟠 Partial Paid (फी बाकी)</option>
               <option value="Full Paid">🟢 Full Paid (फी पूर्ण)</option>
@@ -1857,24 +1859,33 @@ function importMKCLCSV(e) {
   };
   reader.readAsText(file);
 }
+function showAllMKCLStudents() {
+  if (document.getElementById("mkclCourseFilter")) document.getElementById("mkclCourseFilter").value = "all";
+  if (document.getElementById("mkclStatusFilter")) document.getElementById("mkclStatusFilter").value = "all";
+  if (document.getElementById("mkclPayFilter")) document.getElementById("mkclPayFilter").value = "all";
+  if (document.getElementById("mkclSearchInput")) document.getElementById("mkclSearchInput").value = "";
+  window.ignoreExamMonthFilter = true;
+  renderMKCLList();
+}
+
 function renderMKCLList() {
   var selectedCourse = document.getElementById("mkclCourseFilter").value;
   var selectedStatus = document.getElementById("mkclStatusFilter").value;
+  var selectedPay = document.getElementById("mkclPayFilter") ? document.getElementById("mkclPayFilter").value : "all";
   var selectedExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "all";
   var q = (document.getElementById("mkclSearchInput").value || "").toLowerCase();
-
-    var isKlicSelected = (selectedCourse === "ALL_KLIC" || selectedCourse.toLowerCase().includes("klic"));
 
   var isKlicSelected = (selectedCourse === "ALL_KLIC" || selectedCourse.toLowerCase().includes("klic"));
 
   var list = mkclImportedStudents.filter(function(s) {
-    var matchCourse = (selectedCourse === "all") || 
-                      (selectedCourse === "ALL_KLIC" && (s.course || "").toLowerCase().includes("klic")) || 
-                      (s.course === selectedCourse);
-    var matchStatus = (selectedStatus === "all" || (selectedStatus === "sent" && s.sent) || (selectedStatus === "pending" && !s.sent));
-    var matchExam = isKlicSelected || (s.examMonth === "KLiC (No Fixed Exam)") || (!s.examMonth || selectedExam === "all" || s.examMonth === selectedExam);
+    var matchCourse = (selectedCourse === "all") ||
+      (selectedCourse === "ALL_KLIC" && (s.course || "").toLowerCase().includes("klic")) ||
+      (s.course === selectedCourse);
+    var matchStatus = (selectedStatus === "all") || (selectedStatus === "sent" && s.sent) || (selectedStatus === "pending" && !s.sent);
+    var matchPay = (selectedPay === "all") || (s.payStatus === selectedPay);
+    var matchExam = window.ignoreExamMonthFilter || isKlicSelected || (s.examMonth === "KLiC (No Fixed Exam)") || (!s.examMonth || selectedExam === "all" || s.examMonth === selectedExam);
     var matchText = (s.name || "").toLowerCase().includes(q) || (s.mobile || "").includes(q) || (s.learnerCode || "").toLowerCase().includes(q);
-    return matchCourse && matchStatus && matchExam && matchText;
+    return matchCourse && matchStatus && matchPay && matchExam && matchText;
   });
 
   };
