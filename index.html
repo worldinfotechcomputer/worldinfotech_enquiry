@@ -530,27 +530,26 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
   </div>
 
 
-        <div class="grid-2" style="margin-bottom:10px;">
-          <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
-          <div style="display:flex; gap:8px;">
-            <select id="mkclCourseFilter" onchange="renderMKCLList()">
-              <option value="all">सर्व कोर्सेस</option>
-            </select>
-            <select id="mkclStatusFilter" onchange="renderMKCLList()">
-              <option value="all">सर्व स्टेटस</option>
-              <option value="pending">⏳ पाठवणे बाकी</option>
-              <option value="sent">✅ पाठवलेले</option>
-            </select>
-            <select id="mkclPayFilter" onchange="renderMKCLList()">
-     
-
-              <option value="all">सर्व फी स्टेटस</option>
-              <option value="Partial Paid">🟠 Partial Paid (फी बाकी)</option>
-              <option value="Full Paid">🟢 Full Paid (फी पूर्ण)</option>
-            </select>
- <button type="button" class="btn btn-primary" onclick="showAllMKCLStudents()">📋 सर्व विद्यार्थी दाखवा (Show All)</button>
+                  <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:12px;">
+            <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा..." style="width:100%;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; align-items:center;">
+              <select id="mkclCourseFilter" onchange="renderMKCLList()">
+                <option value="all">सर्व कोर्सेस</option>
+              </select>
+              <select id="mkclStatusFilter" onchange="renderMKCLList()">
+                <option value="all">सर्व स्टेटस</option>
+                <option value="pending">⏳ पाठवणे बाकी</option>
+                <option value="sent">✅ पाठवलेले</option>
+              </select>
+              <select id="mkclPayFilter" onchange="renderMKCLList()">
+                <option value="all">सर्व फी स्टेटस</option>
+                <option value="Partial Paid">🟠 Partial Paid (फी बाकी)</option>
+                <option value="Full Paid">🟢 Full Paid (फी पूर्ण)</option>
+              </select>
+              <button type="button" class="btn btn-primary" style="justify-content:center;" onclick="showAllMKCLStudents()">📋 सर्व विद्यार्थी दाखवा (Show All)</button>
+            </div>
           </div>
-        </div>
+
         <div id="mkclStudentList"></div>
       </div>
     </div>
@@ -1604,7 +1603,8 @@ function saveAdminEnquiry() {
     freeCourse: document.getElementById('admFreeCourse').value,
     status: document.getElementById('admStatus').value,
     nextDate: document.getElementById('admFollowDate').value,
-    ref: document.getElementById('admRef').value,
+       ref: document.getElementById('admRef') ? document.getElementById('admRef').value : "",
+
     source: document.getElementById('enqSourceCategory') ? document.getElementById('enqSourceCategory').value : "Direct",
 
     isNewOnline: false, eraId: "",
