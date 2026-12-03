@@ -693,6 +693,20 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
   </div>
   <!-- ३-ड. स्टडी नोट्स, विद्यार्थी Q&A आणि मोफत सराव परीक्षा व्यवस्थापन -->
   <div id="tabNotesExam" class="menu-section hidden">
+      <!-- स्वतंत्र Student Portal व Mock Exam टूलबार -->
+          <!-- स्वतंत्र Student Portal व Mock Exam टूलबार -->
+    <div class="card" style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #93c5fd; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div style="flex:1; min-width:240px;">
+        <strong style="color:#1e3a8a; font-size:0.95rem;">🎓 विद्यार्थी नोट्स व मोफत सराव परीक्षा पोर्टल लिंक:</strong>
+        <input type="text" id="studentPortalUrlBox" readonly style="margin-top:4px; background:#fff; font-size:0.82rem; color:#1e293b; font-weight:600;">
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="copyStudentPortalLink()">📋 लिंक कॉपी करा</button>
+        <button type="button" class="btn btn-success" onclick="previewStudentPortal()">🚀 पोर्टल उघडून पहा</button>
+        <button type="button" class="btn btn-orange" onclick="shareStudentPortalWA()">📲 WhatsApp वर शेअर</button>
+      </div>
+    </div>
+
     <div class="grid-2">
       <!-- डावा भाग: कोर्सनिहाय नोट्स तयार करणे व विद्यार्थ्यांचे प्रश्न -->
       <div class="card" style="border-top: 4px solid #2563eb;">
@@ -723,7 +737,7 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
           <label>✍️ नोट्स मजकूर (येथे टाईप करा किंवा दुसऱ्या वेबसाइटवरून कॉपी-पेस्ट करा):</label>
           <textarea id="noteContentInput" rows="5" placeholder="महत्त्वाचे मुद्दे, शॉर्टकट कीज किंवा नोट्स येथे पेस्ट करा..."></textarea>
         </div>
-            <!-- स्वतंत्र Student Portal व Mock Exam टूलबार -->
+          
     <div class="card" style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #93c5fd; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div style="flex:1; min-width:240px;">
         <strong style="color:#1e3a8a; font-size:0.95rem;">🎓 विद्यार्थी नोट्स व मोफत सराव परीक्षा पोर्टल लिंक:</strong>
@@ -3700,6 +3714,41 @@ function submitStudentMockExam() {
 }
 
 
+function getFullStudentPortalUrl() {
+  return window.location.origin + window.location.pathname + "?portal=student";
+}
+
+window.addEventListener("DOMContentLoaded", function() {
+  var box = document.getElementById("studentPortalUrlBox");
+  if (box) box.value = getFullStudentPortalUrl();
+});
+
+function previewStudentPortal() {
+  window.open(getFullStudentPortalUrl(), "_blank");
+}
+
+function copyStudentPortalLink() {
+  var box = document.getElementById("studentPortalUrlBox");
+  var portalUrl = getFullStudentPortalUrl();
+  if (box) {
+    box.value = portalUrl;
+    box.select();
+    box.setSelectionRange(0, 99999);
+    document.execCommand("copy");
+  }
+  alert("✅ Student Portal लिंक कॉपी झाली आहे:\n" + portalUrl);
+}
+
+function shareStudentPortalWA() {
+  var portalUrl = getFullStudentPortalUrl();
+  var msg = "🎓 *World Infotech Computer Education — स्टडी नोट्स व मोफत सराव परीक्षा पोर्टल* 🎓\n\n" +
+            "नमस्कार विद्यार्थी मित्रांनो,\n" +
+            "तुमच्या कोर्सच्या महत्त्वाच्या नोट्स आणि मोफत ऑनलाईन सराव परीक्षा (Mock Test) देण्यासाठी खालील लिंकवर क्लिक करा:\n\n" +
+            "🔗 *Portal Link:* " + portalUrl + "\n\n" +
+            "🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन, छत्रपती संभाजीनगर*\n" +
+            "📞 *संपर्क: 9850195065 | WhatsApp: 8788042524*";
+  window.open("https://wa.me" + encodeURIComponent(msg), "_blank");
+}
 
 
 
