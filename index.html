@@ -1263,6 +1263,12 @@ function applySettingsUI() {
 }
 
 applySettingsUI();
+if (window.location.search.includes("portal=student")) {
+  openStudentPortalView();
+} else if (isStudentForm) {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('publicFormView').classList.remove('hidden');
+} else {
 
 if (isStudentForm) {
   document.getElementById('loginView').classList.add('hidden');
