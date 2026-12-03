@@ -72,6 +72,8 @@ document.write('<script src="' + p1 + 'firebase-auth-compat.js"><\/script>');
 document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>');
 </script>
 
+<script src="https://unpkg.com"></script>
+<script src="https://cloudflare.com"></script>
 
 </head>
 <body>
@@ -160,9 +162,150 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
     <div class="form-group"><label>पासवर्ड</label><input type="password" id="loginPass" placeholder="••••••••"></div>
     <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="loginUser()">लॉगिन करा</button>
     <p style="text-align:center; margin-top:12px;"><a href="#" onclick="resetPassword()" style="color:var(--primary); font-size:0.85rem;">पासवर्ड विसरलात? (Forgot Password)</a></p>
+        <button type="button" class="btn btn-success" style="width:100%; margin-top:10px; justify-content:center;" onclick="openStudentPortalView()">
+      🎓 विद्यार्थी नोट्स व मोफत सराव परीक्षा पोर्टल
+    </button>
+
   </div>
 </div>
 
+<!-- २-ब. स्वतंत्र विद्यार्थी स्टडी नोट्स व मोफत सराव परीक्षा पोर्टल (?portal=student) -->
+<div id="studentPortalView" class="hidden" style="min-height:100vh; background:#f1f5f9; padding:15px; user-select:none;" oncontextmenu="return false;">
+  <div style="max-width:850px; margin:0 auto;">
+    <!-- पोर्टल हेडर -->
+    <div class="card" style="background:linear-gradient(135deg, #1e3a8a, #2563eb); color:#fff; text-align:center; margin-bottom:15px;">
+      <h2 style="margin:0; font-size:1.3rem;">🖥️ WORLD INFOTECH COMPUTER EDUCATION</h2>
+      <p style="margin:4px 0 0 0; font-size:0.85rem; opacity:0.9;">विद्यार्थी स्टडी नोट्स व मोफत ऑनलाईन सराव परीक्षा पोर्टल</p>
+    </div>
+
+    <!-- टॅब निवड (१. प्रवेश घेतलेले विद्यार्थी | २. बाहेरील विद्यार्थी सराव परीक्षा) -->
+    <div id="spLoginCard" class="card">
+      <div style="display:flex; gap:8px; margin-bottom:15px;">
+        <button type="button" id="btnSpTabEnrolled" class="btn btn-primary" style="flex:1;" onclick="switchSpLoginMode('enrolled')">🎓 प्रवेश घेतलेले विद्यार्थी (नोट्स + परीक्षा)</button>
+        <button type="button" id="btnSpTabGuest" class="btn btn-outline" style="flex:1;" onclick="switchSpLoginMode('guest')">🌐 बाहेरील विद्यार्थी (मोफत सराव परीक्षा)</button>
+      </div>
+
+      <!-- १) आपल्या सेंटरच्या प्रवेश घेतलेल्या विद्यार्थ्यांचे लॉगिन -->
+      <div id="spEnrolledForm">
+        <p style="font-size:0.83rem; color:#475569;">तुमच्या कोर्सच्या नोट्स आणि सर्व सराव परीक्षा थेट उघडण्यासाठी खालील माहिती भरा:</p>
+        <div class="form-group">
+          <label>🆔 MKCL Learner Code (उदा. MH2610000565):</label>
+          <input type="text" id="spLearnerCode" placeholder="तुमचा Learner Code टाका">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>📞 नोंदणीकृत मोबाईल नंबर:</label>
+            <input type="tel" id="spEnrolledMobile" maxlength="10" placeholder="१० अंकी मोबाईल नंबर">
+          </div>
+          <div class="form-group">
+            <label>🎂 जन्मतारीख (YYYY-MM-DD किंवा रिपोर्टप्रमाणे):</label>
+            <input type="text" id="spEnrolledDob" placeholder="उदा. 2005-08-15">
+          </div>
+        </div>
+        <button type="button" class="btn btn-success" style="width:100%;" onclick="loginEnrolledStudentPortal()">🔓 लॉगिन करा (नोट्स व सराव परीक्षा उघडा)</button>
+      </div>
+
+      <!-- २) बाहेरील विद्यार्थ्यांसाठी मोफत सराव परीक्षा (९ AM - ९ PM WhatsApp OTP) -->
+      <div id="spGuestForm" class="hidden">
+        <div id="spOfficeHoursNotice" style="background:#fff7ed; color:#9a3412; padding:10px; border-radius:8px; border:1px solid #fdba74; font-size:0.83rem; margin-bottom:12px;"></div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>👤 तुमचे पूर्ण नाव:</label>
+            <input type="text" id="spGuestName" placeholder="पूर्ण नाव लिहा">
+          </div>
+          <div class="form-group">
+            <label>💬 तुमचा WhatsApp नंबर:</label>
+            <input type="tel" id="spGuestMobile" maxlength="10" placeholder="१० अंकी WhatsApp नंबर">
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%; margin-bottom:10px;" onclick="requestGuestMockOTP()">📲 WhatsApp वर OTP मागवा</button>
+
+        <div id="spGuestOtpBox" class="hidden" style="background:#f0fdf4; padding:12px; border-radius:8px; border:1px solid #86efac;">
+          <label style="color:#166534;">🔐 तुमच्या WhatsApp वर आलेला ४ अंकी OTP कोड टाका:</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="spGuestOtpInput" maxlength="4" placeholder="४ अंकी OTP">
+            <button type="button" class="btn btn-success" onclick="verifyGuestMockOTP()">✅ Verify & परीक्षा सुरू करा</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-top:15px;">
+        <button type="button" class="btn btn-outline" style="font-size:0.8rem;" onclick="window.location.href = window.location.href.split('?')[0]">⬅️ मुख्य पानावर परत जा</button>
+      </div>
+    </div>
+
+    <!-- लॉगिन झाल्यानंतर दिसणारे डॅशबोर्ड (फक्त स्वतःच्या कोर्सच्या नोट्स + सराव परीक्षा) -->
+    <div id="spActiveDashboard" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <div>
+          <h3 id="spWelcomeHeader" style="margin:0; color:#1e3a8a;">स्वागत आहे!</h3>
+          <span id="spCourseBadge" style="font-size:0.82rem; color:#15803d; font-weight:700;"></span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnSpViewNotes" class="btn btn-primary" onclick="switchSpSection('notes')">📚 स्टडी नोट्स</button>
+          <button type="button" id="btnSpViewExam" class="btn btn-orange" onclick="switchSpSection('exam')">📝 मोफत सराव परीक्षा</button>
+          <button type="button" class="btn btn-outline" onclick="location.reload()">🚪 बाहेर पडा</button>
+        </div>
+      </div>
+
+      <!-- विभाग अ: View-Only नोट्स (सेंटर वॉटरमार्कसह + सरांना प्रश्न विचारणे) -->
+      <div id="spNotesSection" class="card" style="position:relative; overflow:hidden;">
+        <div style="position:absolute; top:45%; left:50%; transform:translate(-50%, -50%) rotate(-22deg); font-size:2rem; font-weight:900; color:rgba(30,58,138,0.06); pointer-events:none; white-space:nowrap;">
+          WORLD INFOTECH COMPUTER EDUCATION
+        </div>
+        <h3 style="margin-top:0; color:#1e3a8a;">📚 तुमच्या कोर्सच्या महत्त्वाच्या नोट्स (फक्त वाचण्यासाठी)</h3>
+        <div id="spNotesContainer"></div>
+
+        <!-- सरांना प्रश्न विचारण्याचा बॉक्स -->
+        <div style="margin-top:20px; padding-top:15px; border-top:2px dashed #cbd5e1;">
+          <h4 style="margin:0 0 8px 0; color:#b45309;">❓ काही शंका असल्यास सरांना प्रश्न विचारा (Ask a Doubt)</h4>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="spStudentDoubtInput" placeholder="तुमचा प्रश्न येथे टाईप करा...">
+            <button type="button" class="btn btn-primary" onclick="submitStudentDoubt()">पाठवा</button>
+          </div>
+          <div id="spMyDoubtsList" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- विभाग ब: मोफत सराव परीक्षा (Session 1-50 / Topic निहाय) -->
+      <div id="spExamSection" class="card hidden">
+        <h3 style="margin-top:0; color:#15803d;">📝 सराव परीक्षा निवडा (Self-Assessment Mock Test)</h3>
+        <div id="spExamSetupBox" class="grid-2" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label>📚 कोर्स निवडा:</label>
+            <select id="spExamCourseSel" onchange="populateExamSessions()"></select>
+          </div>
+          <div class="form-group">
+            <label>📑 Session / चॅप्टर निवडा:</label>
+            <select id="spExamSessionSel"></select>
+          </div>
+          <div class="form-group">
+            <label>🔢 प्रश्नांची संख्या निवडा:</label>
+            <select id="spExamCountSel">
+              <option value="10">१० प्रश्न (10 Questions)</option>
+              <option value="20">२० प्रश्न (20 Questions)</option>
+              <option value="25">२५ प्रश्न (25 Questions)</option>
+              <option value="50">५० प्रश्न (50 Questions)</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-success" style="width:100%;" onclick="startStudentMockExam()">🚀 सराव परीक्षा सुरू करा</button>
+          </div>
+        </div>
+
+        <div id="spExamQuizBox" class="hidden"></div>
+        <div id="spExamResultBox" class="hidden"></div>
+      </div>
+
+      <!-- तळाशी मार्केटिंग व सोशल मीडिया पट्टी -->
+      <div class="card" style="margin-top:15px; background:#1e293b; color:#fff; text-align:center;">
+        <div style="font-weight:700; font-size:0.95rem;">🖥️ WORLD INFOTECH COMPUTER EDUCATION, छत्रपती संभाजीनगर</div>
+        <div style="font-size:0.8rem; color:#cbd5e1; margin:4px 0;">MS-CIT | KLiC Tally Prime with GST | Advanced Excel | DTP | English | Programming</div>
+        <div style="font-size:0.82rem; color:#fbbf24;">📞 प्रवेशासाठी संपर्क: 9850195065 | 💬 WhatsApp: 8788042524</div>
+      </div>
+    </div>
+  </div>
+</div>
 
 
 
@@ -177,11 +320,17 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
   <!-- आडवा मेनू बार (Horizontal Menu Bar) -->
   <div class="top-nav">
     <button class="nav-item active" onclick="switchMenuTab('tabHome', this)">🏠 डॅशबोर्ड</button>
-    <button class="nav-item" onclick="switchMenuTab('tabEnquiries', this)">📋 एन्क्वायरी व्यवस्थापन <span id="badgeEnq" class="nav-badge hidden">0</span></button>
-    <button class="nav-item" onclick="switchMenuTab('tabERA', this)">🔑 ERA Credentials <span id="badgeERA" class="nav-badge-orange hidden">0</span></button>
-    <button class="nav-item" onclick="switchMenuTab('tabBackup', this)">💾 बॅकअप व रिपोर्ट्स</button>
+    <button class="nav-item" onclick="switchMenuTab('tabEnquiries', this)">📋 एन्क्वायरी <span id="badgeEnq" class="nav-badge hidden">0</span></button>
+    <button class="nav-item" onclick="switchMenuTab('tabERA', this)">🔑 ERA व विद्यार्थी <span id="badgeERA" class="nav-badge-orange hidden">0</span></button>
+    <button class="nav-item" onclick="switchMenuTab('tabBatchHall', this)">🖥️ बॅच व हॉल तिकीट</button>
+    <button class="nav-item" onclick="switchMenuTab('tabNotesExam', this)">📚 नोट्स व सराव परीक्षा <span id="badgeOTP" class="nav-badge hidden">0</span></button>
+    <button class="nav-item" onclick="switchMenuTab('tabBranding', this)">🎨 ब्रँडिंग व पोस्टर</button>
+    <button class="nav-item" onclick="switchMenuTab('tabScheduler', this)">📅 शुभेच्छा व मित्र <span id="badgeSched" class="nav-badge hidden">0</span></button>
+    <button class="nav-item" onclick="switchMenuTab('tabBackup', this)">💾 बॅकअप व QR</button>
+    <button class="nav-item" onclick="switchMenuTab('tabHelp', this)">❓ मदत (PDF Guide)</button>
     <button class="nav-item" onclick="openSettings()">⚙️ सेटिंग्ज</button>
   </div>
+
 
   <div class="container">
     <!-- १. मुख्य डॅशबोर्ड स्क्रीन (First Screen) -->
@@ -218,6 +367,72 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
           <div id="dashboardUrgentList"></div>
         </div>
       </div>
+            <!-- MKCL प्रवेश चार्ट (MS-CIT vs KLiC - Month-wise & Year-wise) -->
+      <div class="card" style="margin-top:15px; border-top: 4px solid #16a34a;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0; color:#15803d; font-size:1.05rem;">🎓 MKCL ॲडमिशन रिपोर्ट (MS-CIT vs KLiC)</h3>
+          <div style="display:flex; gap:8px;">
+            <select id="dashEraYearFilter" onchange="renderMKCLAnalyticsChart()" style="padding:6px 10px; font-size:0.85rem; width:auto;">
+              <option value="all">📅 सर्व वर्षे (All Years)</option>
+            </select>
+            <select id="dashEraMonthFilter" onchange="renderMKCLAnalyticsChart()" style="padding:6px 10px; font-size:0.85rem; width:auto;">
+              <option value="all">🗓️ सर्व महिने (All Months)</option>
+            </select>
+          </div>
+        </div>
+        <div id="mkclAnalyticsChartBox"></div>
+      </div>
+      <!-- डिजिटल व्हिसिटिंग कार्ड आणि डायनॅमिक पेमेंट QR Code -->
+      <div class="card" style="margin-top:15px; border-top: 4px solid #1e3a8a; background: linear-gradient(135deg, #eff6ff, #ffffff);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h3 style="margin:0; color:#1e3a8a; font-size:1.05rem;">🪪 सेंटर डिजिटल व्हिसिटिंग कार्ड व पेमेंट QR</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.8rem;" onclick="openSettings()">✏️ कार्ड संपादित करा</button>
+            <button type="button" class="btn btn-primary" style="padding:5px 10px; font-size:0.8rem;" onclick="downloadVisitingCardJPG()">🖼️ JPG डाउनलोड</button>
+            <button type="button" class="btn btn-success" style="padding:5px 10px; font-size:0.8rem;" onclick="printVisitingCardPDF()">📄 PDF डाउनलोड</button>
+            <button type="button" class="btn btn-orange" style="padding:5px 10px; font-size:0.8rem;" onclick="shareVisitingCardWA()">📲 WhatsApp वर शेअर</button>
+          </div>
+        </div>
+
+        <div id="digitalVisitingCardBox" style="background:#ffffff; border:2px solid #1e3a8a; border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; box-shadow: 0 4px 12px rgba(30,58,138,0.1);">
+          <div style="flex:1; min-width:250px;">
+            <div style="font-size:0.75rem; font-weight:700; color:#ea580c; letter-spacing:0.5px;">AUTHORIZED MKCL CENTER (CODE: 16210104)</div>
+            <h2 id="vcCenterName" style="margin:4px 0; color:#1e3a8a; font-size:1.25rem;">WORLD INFOTECH COMPUTER EDUCATION</h2>
+            <p id="vcAddress" style="margin:4px 0; font-size:0.84rem; color:#334155;">📍 टि.व्ही. सेंटर चौक, वरद नेत्रालयाच्या वर, टि.व्ही. सेंटर पोलीस चौकीसमोर, हडको, छत्रपती संभाजीनगर - 431003</p>
+            <p id="vcPhones" style="margin:4px 0; font-size:0.88rem; font-weight:700; color:#0f172a;">📞 संपर्क: 9850195065 | 💬 WhatsApp: 8788042524</p>
+            <div style="margin-top:8px; font-size:0.8rem; color:#15803d; font-weight:600;">🎓 कोर्सेस: MS-CIT | KLiC Tally Prime | Advanced Excel | DTP | English | C/C++/Python</div>
+            <div id="vcSocialLinks" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; font-size:0.78rem;"></div>
+          </div>
+
+          <div style="text-align:center; background:#f8fafc; padding:10px; border-radius:10px; border:1px dashed #94a3b8;">
+            <img id="vcPaymentQRImg" src="" alt="Payment QR" style="width:125px; height:125px; display:block; margin:0 auto;">
+            <div style="font-size:0.75rem; font-weight:700; color:#1e3a8a; margin-top:4px;">💳 Scan & Pay Fee</div>
+            <div id="vcUpiLabel" style="font-size:0.72rem; color:#475569;">UPI: 9850195065</div>
+          </div>
+        </div>
+      </div>
+      <!-- टॉप रेफरल विद्यार्थी आणि सोर्स विश्लेषण -->
+      <div class="card" style="margin-top:15px; border-left: 5px solid #f59e0b; background: linear-gradient(135deg, #fffbeb, #ffffff);">
+        <h3 style="margin:0 0 10px 0; color:#b45309; font-size:1.05rem;">🏆 टॉप रेफरल विद्यार्थी (मित्रांना सुचवणारे स्टार विद्यार्थी)</h3>
+        <div id="dashboardReferralList"></div>
+      </div>
+      <!-- आजचे व पुढील ७ दिवसांचे वाढदिवस (Multi-Select Queue) आणि हप्ता अलर्ट -->
+      <div class="grid-2" style="margin-top:15px;">
+        <div class="card" style="border-left: 5px solid #ec4899; background: linear-gradient(135deg, #fdf2f8, #ffffff);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; color:#be185d; font-size:1rem;">🎂 आजचे व आगामी ७ दिवसांचे वाढदिवस</h3>
+            <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:0.78rem;" onclick="sendSelectedBirthdaysQueue()">🚀 निवडलेल्यांना शुभेच्छा पाठवा</button>
+          </div>
+          <div id="dashboardBirthdayList"></div>
+        </div>
+
+        <div class="card" style="border-left: 5px solid #dc2626; background: linear-gradient(135deg, #fef2f2, #ffffff);">
+          <h3 style="margin:0 0 8px 0; color:#b91c1c; font-size:1rem;">💰 हप्ता बाकी अलर्ट (३० दिवस पूर्ण झालेले)</h3>
+          <div id="dashboardInstallmentList"></div>
+        </div>
+      </div>
+
+
     </div>
 
     <!-- २. एन्क्वायरी व्यवस्थापन स्क्रीन -->
@@ -249,45 +464,72 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
               🔑 ERA Credentials अपलोड (.CSV)
               <input type="file" accept=".csv" onchange="importMKCLCSV(event)" hidden>
             </label>
+                        <label class="btn btn-primary" style="margin:0; cursor:pointer;">
+              📋 Basic Details अपलोड (.CSV)
+              <input type="file" accept=".csv" onchange="importBasicDetailsCSV(event)" hidden>
+            </label>
+
             <button class="btn btn-outline" onclick="copyERAGroupList()">📋 ग्रुप यादी कॉपी</button>
+            <button class="btn btn-outline" onclick="copyAllInOneERAGroupList()">📋 All in One ग्रुप कॉपी</button>
+
             <button class="btn btn-outline" onclick="exportERACSV()">📥 Excel डाउनलोड</button>
+                      <button class="btn btn-outline" onclick="exportAllInOneERACSV()">📥 All in One Excel</button>
+            <button class="btn btn-orange" onclick="openCustomMonthSelector()">☑️ निवडक महिने निवडा</button>
           </div>
         </div>
-        <div class="grid-2" style="margin-bottom:10px; background:#f0fdf4; padding:10px; border-radius:8px; border:1px solid #86efac;">
-          <div>
-            <label style="font-size:0.8rem; color:#15803d;">📅 1) Admission Month निवडा</label>
-            <div style="display:flex; gap:6px;">
-              <select id="eraAdmMonth">
-                <option value="August - 2026">August - 2026</option>
-                <option value="September - 2026">September - 2026</option>
-                <option value="October - 2026" selected>October - 2026</option>
-                <option value="November - 2026">November - 2026</option>
-                <option value="December - 2026">December - 2026</option>
-                <option value="January - 2027">January - 2027</option>
-                <option value="February - 2027">February - 2027</option>
-                <option value="March - 2027">March - 2027</option>
-                <option value="April - 2027">April - 2027</option>
-                <option value="May - 2027">May - 2027</option>
-                <option value="June - 2027">June - 2027</option>
-              </select>
-              <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन महिना टाईप करा" onclick="addCustomDropdownOption('eraAdmMonth', 'नवीन Admission Month टाईप करा (उदा. July - 2027):')">✏️</button>
-            </div>
+        <div id="customMonthBox" class="hidden" style="background:#fff7ed; border:2px solid #f97316; padding:12px; border-radius:10px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="color:#c2410c;">🗓️ तुम्हाला हवे असलेले महिने निवडा (Tick करा):</strong>
+            <button type="button" class="btn btn-outline" style="padding:4px 10px;" onclick="document.getElementById('customMonthBox').classList.add('hidden')">✖ बंद करा</button>
           </div>
-          <div>
-            <label style="font-size:0.8rem; color:#15803d;">📝 2) Exam Name / Month निवडा</label>
-            <div style="display:flex; gap:6px;">
-              <select id="eraExamMonth" onchange="renderMKCLList()">
-                <option value="October Exam - 2026">October Exam - 2026</option>
-                <option value="December Exam - 2026" selected>December Exam - 2026</option>
-                <option value="February Exam - 2027">February Exam - 2027</option>
-                <option value="April Exam - 2027">April Exam - 2027</option>
-                <option value="June Exam - 2027">June Exam - 2027</option>
-                <option value="August Exam - 2027">August Exam - 2027</option>
-              </select>
-              <button type="button" class="btn btn-outline" style="padding:8px 12px;" title="नवीन Exam Name टाईप करा" onclick="addCustomDropdownOption('eraExamMonth', 'नवीन Exam Name / Month टाईप करा (उदा. October Exam - 2027):')">✏️</button>
-            </div>
+          <div id="customMonthCheckboxes" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success" onclick="processCustomMonths('copy')">📋 निवडलेल्या महिन्यांची ग्रुप यादी कॉपी</button>
+            <button type="button" class="btn btn-primary" onclick="processCustomMonths('excel')">📥 निवडलेल्या महिन्यांचा Excel डाउनलोड</button>
           </div>
         </div>
+
+
+       
+  <div class="grid-2" style="margin-bottom:10px; background:#f0fdf4; padding:10px; border-radius:8px; border:1px solid #86efac;">
+    <div>
+      <label style="font-size:0.8rem; color:#15803d;">📅 1) Admission Month निवडा</label>
+      <div style="display:flex; gap:6px;">
+        <select id="eraAdmMonth">
+          <option value="August - 2026">August - 2026</option>
+          <option value="September - 2026">September - 2026</option>
+          <option value="October - 2026" selected>October - 2026</option>
+          <option value="November - 2026">November - 2026</option>
+          <option value="December - 2026">December - 2026</option>
+          <option value="January - 2027">January - 2027</option>
+          <option value="February - 2027">February - 2027</option>
+          <option value="March - 2027">March - 2027</option>
+          <option value="April - 2027">April - 2027</option>
+          <option value="May - 2027">May - 2027</option>
+          <option value="June - 2027">June - 2027</option>
+        </select>
+        <button type="button" class="btn btn-outline" style="padding:8px 10px;" title="नवीन महिना जोडा" onclick="addCustomDropdownOption('eraAdmMonth', 'नवीन Admission Month टाईप करा (उदा. July - 2027):')">✏️</button>
+        <button type="button" class="btn btn-danger" style="padding:8px 10px;" title="निवडलेला महिना यादीतून काढा" onclick="removeDropdownOption('eraAdmMonth')">🗑️</button>
+      </div>
+    </div>
+    <div>
+      <label style="font-size:0.8rem; color:#15803d;">📝 2) Exam Name / Month निवडा</label>
+      <div style="display:flex; gap:6px;">
+        <select id="eraExamMonth" onchange="renderMKCLList()">
+          <option value="October Exam - 2026">October Exam - 2026</option>
+          <option value="December Exam - 2026" selected>December Exam - 2026</option>
+          <option value="February Exam - 2027">February Exam - 2027</option>
+          <option value="April Exam - 2027">April Exam - 2027</option>
+          <option value="June Exam - 2027">June Exam - 2027</option>
+          <option value="August Exam - 2027">August Exam - 2027</option>
+        </select>
+        <button type="button" class="btn btn-outline" style="padding:8px 10px;" title="नवीन Exam Name जोडा" onclick="addCustomDropdownOption('eraExamMonth', 'नवीन Exam Name / Month टाईप करा (उदा. October Exam - 2027):')">✏️</button>
+        <button type="button" class="btn btn-danger" style="padding:8px 10px;" title="निवडलेली परीक्षा यादीतून काढा" onclick="removeDropdownOption('eraExamMonth')">🗑️</button>
+      </div>
+    </div>
+  </div>
+
+
         <div class="grid-2" style="margin-bottom:10px;">
           <input type="text" id="mkclSearchInput" onkeyup="renderMKCLList()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल किंवा Learner Code शोधा...">
           <div style="display:flex; gap:8px;">
@@ -299,11 +541,233 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
               <option value="pending">⏳ पाठवणे बाकी</option>
               <option value="sent">✅ पाठवलेले</option>
             </select>
+                        <select id="mkclPayFilter" onchange="renderMKCLList()">
+              <option value="all">सर्व फी स्टेटस</option>
+              <option value="Partial Paid">🟠 Partial Paid (फी बाकी)</option>
+              <option value="Full Paid">🟢 Full Paid (फी पूर्ण)</option>
+            </select>
+
           </div>
         </div>
         <div id="mkclStudentList"></div>
       </div>
     </div>
+  <!-- ३-ब. लॅब बॅच व्यवस्थापन, हजेरी आणि हॉल तिकीट PDF Splitter -->
+  <div id="tabBatchHall" class="menu-section hidden">
+    <div class="grid-2">
+      <!-- डावा भाग: लॅब बॅच तयार करणे व विद्यार्थी जोडणे -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0; color:var(--primary);">🖥️ लॅब बॅच व कॉम्प्युटर सीट (PC Allocation)</h3>
+          <span id="labPcCountBadge" style="background:#eff6ff; color:#1e3a8a; padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:700;">एकूण PCs: 15</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <select id="batchTimeSelect" onchange="renderLabBatchView()">
+            <option value="08:00 AM To 09:00 AM">08:00 AM To 09:00 AM</option>
+            <option value="09:15 AM To 11:00 AM" selected>09:15 AM To 11:00 AM</option>
+            <option value="11:00 AM To 01:00 PM">11:00 AM To 01:00 PM</option>
+            <option value="01:00 PM To 03:00 PM">01:00 PM To 03:00 PM</option>
+            <option value="03:00 PM To 05:00 PM">03:00 PM To 05:00 PM</option>
+            <option value="05:00 PM To 07:00 PM">05:00 PM To 07:00 PM</option>
+            <option value="07:00 PM To 08:30 PM">07:00 PM To 08:30 PM</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="openAssignBatchModal()">➕ बॅचमध्ये विद्यार्थी जोडा / बदला</button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#fff7ed; padding:8px 10px; border-radius:8px; border:1px solid #fdba74; margin-bottom:10px;">
+          <span style="font-size:0.82rem; color:#9a3412;"><b>📋 आजची हजेरी:</b> जे विद्यार्थी आज <u>आले नाहीत</u> त्यांच्यावर टिक (☑️) करा.</span>
+          <button type="button" class="btn btn-orange" style="padding:5px 10px; font-size:0.78rem;" onclick="sendAbsentBatchReminders()">📲 गैरहजर विद्यार्थ्यांना मेसेज पाठवा</button>
+        </div>
+
+        <div id="labBatchStudentList"></div>
+      </div>
+
+      <!-- उजवा भाग: बोर्ड हॉल तिकीट PDF Splitter (कितीही पानांची PDF वेगळी करणे) -->
+      <div class="card" style="border-top: 4px solid #16a34a;">
+        <h3 style="margin:0 0 8px 0; color:#15803d;">🎫 परीक्षा हॉल तिकीट PDF Splitter (Auto-Split)</h3>
+        <p style="font-size:0.83rem; color:#475569; margin-bottom:10px;">MKCL परीक्षा बोर्डाची एकत्र आलेली हॉल तिकीट PDF (१०, २५ किंवा कितीही पानांची) अपलोड करा—प्रत्येक पानावरील विद्यार्थ्याचे नाव ओळखून स्वतंत्र १ पानाची PDF आपोआप तयार होईल!</p>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          <label class="btn btn-success" style="margin:0; cursor:pointer;">
+            📄 एकत्र हॉल तिकीट PDF निवडा
+            <input type="file" id="hallTicketPdfInput" accept="application/pdf" onchange="splitHallTicketPDF(event)" hidden>
+          </label>
+          <span id="pdfSplitStatus" style="font-size:0.82rem; color:#1e3a8a; font-weight:600;"></span>
+        </div>
+
+        <div id="splitHallTicketsList" style="max-height:420px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+  <!-- ३-क. ब्रँडिंग स्टुडिओ (पोस्टर, व्हिडिओ आणि टॉपर अभिनंदन पोस्टर) -->
+  <div id="tabBranding" class="menu-section hidden">
+    <div class="grid-2">
+      <!-- डावा भाग: MKCL पोस्टर व व्हिडिओ ब्रँडिंग (Live Color & Size Controls + Copy Caption) -->
+      <div class="card" style="border-top: 4px solid #7c3aed;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0; color:#6d28d9;">🎨 ALC पोस्टर व व्हिडिओ ब्रँडिंग स्टुडिओ</h3>
+          <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.78rem;" onclick="openSettings()">✏️ Edit My Center Profile</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <label class="btn btn-primary" style="margin:0; cursor:pointer; text-align:center;">
+            🖼️ MKCL पोस्टर इमेज निवडा
+            <input type="file" accept="image/*" onchange="loadBrandingImage(event)" hidden>
+          </label>
+          <label class="btn btn-orange" style="margin:0; cursor:pointer; text-align:center;">
+            🎬 MKCL व्हिडिओ निवडा
+            <input type="file" accept="video/*" onchange="loadBrandingVideo(event)" hidden>
+          </label>
+        </div>
+
+        <!-- Live Controls: Background Color, Text Color, Font Size -->
+        <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:10px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <label style="margin:0; font-size:0.8rem; display:flex; align-items:center; gap:5px;">
+            🎨 पट्टीचा रंग (BG): <input type="color" id="brandBgColor" value="#1e3a8a" onchange="redrawBrandingCanvas()" style="width:36px; height:28px; padding:0; border:none;">
+          </label>
+          <label style="margin:0; font-size:0.8rem; display:flex; align-items:center; gap:5px;">
+            🔤 अक्षरांचा रंग (Text): <input type="color" id="brandTextColor" value="#ffffff" onchange="redrawBrandingCanvas()" style="width:36px; height:28px; padding:0; border:none;">
+          </label>
+          <label style="margin:0; font-size:0.8rem; display:flex; align-items:center; gap:5px;">
+            🔠 अक्षर साईज: <input type="range" id="brandFontSize" min="14" max="34" value="22" oninput="redrawBrandingCanvas()" style="width:90px;">
+          </label>
+        </div>
+
+        <!-- Live Preview Box -->
+        <div id="brandingPreviewWrapper" style="text-align:center; background:#0f172a; padding:10px; border-radius:10px; margin-bottom:10px;">
+          <canvas id="brandingCanvas" style="max-width:100%; border-radius:6px; display:none;"></canvas>
+          <div id="brandingVideoContainer" style="display:none; position:relative;">
+            <video id="brandingVideoPlayer" controls style="max-width:100%; border-radius:6px;"></video>
+            <div id="videoOverlayBanner" style="padding:10px; background:#1e3a8a; color:#fff; font-weight:700; font-size:0.9rem; border-radius:0 0 6px 6px;"></div>
+          </div>
+          <p id="brandingEmptyHint" style="color:#94a3b8; font-size:0.85rem; margin:20px 0;">वरच्या बटणावरून कोणतीही MKCL इमेज किंवा व्हिडिओ निवडा—खाली तुमच्या सेंटरचे नाव व पत्ता आपोआप जोडला जाईल!</p>
+        </div>
+
+        <!-- कॅप्शन लिहिण्याची व बदलण्याची जागा + Copy Caption -->
+        <div class="form-group">
+          <label style="font-size:0.82rem; color:#334155;">✍️ सोशल मीडिया कॅप्शन (येथे स्वतः मजकूर लिहा किंवा बदला):</label>
+          <textarea id="brandingCaptionBox" rows="4" placeholder="उदा. आजच World Infotech Computer Education मध्ये प्रवेश घ्या आणि आपले भविष्य उज्ज्वल करा! संपर्क: 9850195065"></textarea>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" onclick="downloadBrandedPoster()">📥 Branded Poster डाउनलोड करा</button>
+          <button type="button" class="btn btn-outline" onclick="copyBrandingCaption()">📋 Copy Caption</button>
+          <button type="button" class="btn btn-primary" onclick="shareBrandingWhatsApp()">📲 WhatsApp वर शेअर करा</button>
+        </div>
+      </div>
+
+      <!-- उजवा भाग: 🏆 टॉपर व पास विद्यार्थी अभिनंदन पोस्टर जनरेटर -->
+      <div class="card" style="border-top: 4px solid #f59e0b; background: linear-gradient(135deg, #fffbeb, #ffffff);">
+        <h3 style="margin:0 0 8px 0; color:#b45309;">🏆 विद्यार्थी यशोगाथा व टॉपर अभिनंदन पोस्टर</h3>
+        <p style="font-size:0.83rem; color:#475569; margin-bottom:10px;">विद्यार्थ्याचा फोटो, नाव व मिळालेले गुण (उदा. 94%) टाकून आकर्षक अभिनंदन पोस्टर तयार करा आणि WhatsApp स्टेटसवर ठेवा!</p>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>👤 विद्यार्थ्याचे पूर्ण नाव:</label>
+            <input type="text" id="topperName" placeholder="उदा. Pradnya Hanmant Gaikwad" oninput="drawTopperPoster()">
+          </div>
+          <div class="form-group">
+            <label>📚 कोर्स आणि मिळालेले गुण (%):</label>
+            <input type="text" id="topperScore" placeholder="उदा. MS-CIT — 96%" oninput="drawTopperPoster()">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="btn btn-outline" style="cursor:pointer; display:inline-block;">
+            📸 विद्यार्थ्याचा फोटो निवडा (Optional)
+            <input type="file" accept="image/*" onchange="loadTopperPhoto(event)" hidden>
+          </label>
+        </div>
+
+        <div style="text-align:center; margin-bottom:10px;">
+          <canvas id="topperCanvas" width="600" height="600" style="max-width:100%; border-radius:12px; border:2px solid #f59e0b;"></canvas>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" onclick="downloadTopperPoster()">📥 अभिनंदन पोस्टर डाउनलोड करा</button>
+          <button type="button" class="btn btn-primary" onclick="shareTopperWhatsApp()">📲 WhatsApp स्टेटस / ग्रुप शेअर</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ३-ड. स्टडी नोट्स, विद्यार्थी Q&A आणि मोफत सराव परीक्षा व्यवस्थापन -->
+  <div id="tabNotesExam" class="menu-section hidden">
+    <div class="grid-2">
+      <!-- डावा भाग: कोर्सनिहाय नोट्स तयार करणे व विद्यार्थ्यांचे प्रश्न -->
+      <div class="card" style="border-top: 4px solid #2563eb;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0; color:#1e3a8a;">📚 कोर्सनिहाय स्टडी नोट्स (View-Only Portal)</h3>
+          <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.78rem;" onclick="copyStudentPortalLink()">🔗 Student Portal लिंक कॉपी</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>📚 कोर्स निवडा (फक्त याच कोर्सच्या विद्यार्थ्यांना दिसेल):</label>
+            <select id="noteCourseSelect">
+              <option value="MS-CIT">MS-CIT</option>
+              <option value="KLiC Certificate in Advanced Excel">KLiC Advanced Excel</option>
+              <option value="KLiC Tally Prime with GST">KLiC Tally Prime with GST</option>
+              <option value="KLiC English">KLiC English</option>
+              <option value="KLiC DTP">KLiC DTP</option>
+              <option value="ALL">सर्व कोर्सेससाठी (All Courses)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>📌 नोट्सचे शीर्षक (Topic / Chapter):</label>
+            <input type="text" id="noteTitleInput" placeholder="उदा. Session 1 - Computer Basics">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>✍️ नोट्स मजकूर (येथे टाईप करा किंवा दुसऱ्या वेबसाइटवरून कॉपी-पेस्ट करा):</label>
+          <textarea id="noteContentInput" rows="5" placeholder="महत्त्वाचे मुद्दे, शॉर्टकट कीज किंवा नोट्स येथे पेस्ट करा..."></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>🖼️ इमेज जोडा (Optional - फक्त पाहण्यासाठी):</label>
+            <input type="file" id="noteImageInput" accept="image/*">
+          </div>
+          <div class="form-group">
+            <label>📄 PDF लिंक (Google Drive View लिंक - Optional):</label>
+            <input type="text" id="notePdfLinkInput" placeholder="https://google.com...">
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="saveCourseNote()">💾 नोट्स सेव्ह करा (विद्यार्थ्यांसाठी प्रकाशित करा)</button>
+
+        <div style="margin-top:15px; border-top:1px solid #e2e8f0; padding-top:10px;">
+          <h4 style="margin:0 0 8px 0; color:#b45309; font-size:0.95rem;">❓ विद्यार्थ्यांचे प्रश्न व शंका (Student Doubts)</h4>
+          <div id="adminDoubtsList" style="max-height:200px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- उजवा भाग: मोफत सराव परीक्षा प्रश्न बँक आणि बाहेरील विद्यार्थी OTP नियंत्रण -->
+      <div class="card" style="border-top: 4px solid #16a34a;">
+        <h3 style="margin:0 0 8px 0; color:#15803d;">📝 सराव परीक्षा प्रश्न बँक व OTP नियंत्रण</h3>
+        <p style="font-size:0.82rem; color:#475569; margin-bottom:10px;">Excel (.CSV) मधून MS-CIT (Session 1 ते 50) किंवा कोणत्याही कोर्सचे Objective प्रश्न अपलोड करा.</p>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button type="button" class="btn btn-outline" onclick="downloadExamExcelTemplate()">📥 Excel टेम्पलेट डाउनलोड</button>
+          <label class="btn btn-success" style="margin:0; cursor:pointer;">
+            📤 प्रश्न बँक (.CSV) अपलोड करा
+            <input type="file" accept=".csv" onchange="importExamQuestionsCSV(event)" hidden>
+          </label>
+          <button type="button" class="btn btn-primary" onclick="loadStarterQuestionsPack()">⚡ नमुना प्रश्न लोड करा</button>
+        </div>
+
+        <div id="examBankSummary" style="background:#f0fdf4; padding:8px 12px; border-radius:8px; border:1px solid #bbf7d0; font-size:0.84rem; color:#166534; margin-bottom:12px;">
+          एकूण उपलब्ध सराव प्रश्न: <b>0</b>
+        </div>
+
+        <div style="border-top:1px dashed #cbd5e1; padding-top:10px;">
+          <h4 style="margin:0 0 8px 0; color:#dc2626; font-size:0.95rem;">🔔 बाहेरील विद्यार्थी WhatsApp OTP विनंत्या (9 AM - 9 PM नियंत्रण)</h4>
+          <div id="pendingOtpRequestsList" style="max-height:250px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
     <!-- ४. बॅकअप व रिपोर्ट्स स्क्रीन -->
     <div id="tabBackup" class="menu-section hidden">
@@ -321,6 +785,116 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
 </div>
 
 
+  <!-- ५. शुभेच्छा, मित्र व सहकारी (MKCL ALC Owners) शेड्यूलर -->
+  <div id="tabScheduler" class="menu-section hidden">
+    <div class="grid-2">
+      <!-- डावा भाग: मित्र, सहकारी व वैयक्तिक संपर्क शेड्यूल करणे -->
+      <div class="card" style="border-top: 4px solid #db2777;">
+        <h3 style="margin:0 0 10px 0; color:#be185d;">📅 शुभेच्छा व मेसेज शेड्यूलर (Date & Time + ON/OFF)</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>👤 व्यक्तीचे पूर्ण नाव:</label>
+            <input type="text" id="schName" placeholder="उदा. Rajesh Kulkarni">
+          </div>
+          <div class="form-group">
+            <label>📞 मोबाईल / WhatsApp नंबर:</label>
+            <input type="tel" id="schMobile" maxlength="10" placeholder="१० अंकी नंबर">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>🏷️ संपर्क गट निवडा:</label>
+            <select id="schGroup">
+              <option value="मित्र व सहकारी (MKCL ALC Owners / Center Directors)">🤝 मित्र व सहकारी (MKCL ALC Owners / Center Directors)</option>
+              <option value="वैयक्तिक ओळखीचे व नातेवाईक">👨‍👩‍👧 वैयक्तिक ओळखीचे व नातेवाईक</option>
+              <option value="विद्यार्थी">🎓 विद्यार्थी</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>⏰ पाठवायची तारीख व वेळ:</label>
+            <input type="datetime-local" id="schDateTime">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>🌸 तयार सण / शुभेच्छा टेम्प्लेट निवडा (किंवा खाली स्वतः लिहा):</label>
+          <select id="schPresetTpl" onchange="fillSchedulerTemplate()">
+            <option value="">-- सण / प्रसंग निवडा --</option>
+            <option value="gudhi">🌸 गुढीपाडवा / मराठी नववर्ष शुभेच्छा</option>
+            <option value="diwali">🪔 दीपावली (दिवाळी) मंगलमय शुभेच्छा</option>
+            <option value="national">🇮🇳 स्वातंत्र्यदिन / प्रजासत्ताक दिन शुभेच्छा</option>
+            <option value="teachers">🎓 शिक्षक दिन / विद्यार्थी दिन शुभेच्छा</option>
+            <option value="anniversary">🏢 सेंटर वर्धापनदिन व खास ऑफर</option>
+            <option value="bday">🎂 वाढदिवस हार्दिक शुभेच्छा</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>✍️ मेसेज मजकूर (येथे कोणताही बदल करू शकता):</label>
+          <textarea id="schMessage" rows="5"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="schAutoActive" checked style="width:16px; height:16px;">
+            <b>✅ रिमाइंडर अलर्ट चालू ठेवा (ON)</b>
+          </label>
+          <button type="button" class="btn btn-primary" onclick="saveScheduledMessage()">💾 शेड्यूल सेव्ह करा</button>
+        </div>
+      </div>
+
+      <!-- उजवा भाग: शेड्यूल केलेल्या मेसेजेसची यादी (ON/OFF कंट्रोलसह) -->
+      <div class="card">
+        <h3 style="margin:0 0 10px 0; color:var(--primary);">📋 शेड्यूल केलेले मेसेजेस व संपर्क यादी</h3>
+        <div id="scheduledMessagesList" style="max-height:460px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ६. संपूर्ण ॲप मदत व तांत्रिक मार्गदर्शक (Help & PDF Guide) -->
+  <div id="tabHelp" class="menu-section hidden">
+    <div class="card" id="helpPrintableArea" style="border-top: 5px solid #1e3a8a;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:2px solid #e2e8f0; padding-bottom:12px; margin-bottom:15px;">
+        <div>
+          <h2 style="margin:0; color:#1e3a8a;">❓ वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन — संपूर्ण सॉफ्टवेअर व तांत्रिक मार्गदर्शक</h2>
+          <p style="margin:4px 0 0 0; font-size:0.85rem; color:#475569;">दैनिक वापर, MKCL SOLAR रिपोर्ट डाउनलोड प्रक्रिया, GitHub Pages आणि Google Firebase (₹0 मोफत) सेटिंग्ज</p>
+        </div>
+        <button type="button" class="btn btn-success" onclick="printHelpGuidePDF()">📄 संपूर्ण मार्गदर्शक PDF डाउनलोड / प्रिंट करा</button>
+      </div>
+
+      <h3 style="color:#15803d;">भाग १: संपूर्ण ॲपमधील सर्व सुविधा (User Manual)</h3>
+      <ul style="font-size:0.88rem; line-height:1.65; color:#1e293b;">
+        <li><b>🏠 डॅशबोर्ड:</b> एकूण एन्क्वायरी, नवीन ऑनलाइन फॉर्म, आजचे कॉल फॉलो-अप, MS-CIT vs KLiC प्रवेश आलेख, संपादन करता येणारे डिजिटल व्हिसिटिंग कार्ड (JPG/PDF व डायनॅमिक UPI QR Code), टॉप रेफरल विद्यार्थी, आजचे व आगामी ७ दिवसांचे वाढदिवस आणि ३०-दिवसांचा हप्ता अलर्ट.</li>
+        <li><b>📋 एन्क्वायरी व्यवस्थापन:</b> नवीन एन्क्वायरी व Source of Admission नोंद, फॉलो-अप तारीख, आणि तयार WhatsApp मेसेज.</li>
+        <li><b>🔑 ERA व विद्यार्थी (Smart Merging):</b> MKCL वेबसाइटवरून आलेले दोन्ही <code>.CSV</code> रिपोर्ट्स <code>Learner Code</code> वरून आपोआप एकत्र होतात (<code>Learning End Date</code> वगळून). स्मार्ट मेसेज एडिटरमधून (<b>Bold</b>, <i>Italic</i>, <u>Underline</u>) रिमाइंडर पाठवून प्रत्येक वेळेची नोंद सेव्ह राहते.</li>
+        <li><b>🖥️ बॅच व हॉल तिकीट PDF Splitter:</b> लॅब बॅच व PC सीट वाटप (फक्त रिपोर्टसाठी), बॅच बदल इतिहास, आज गैरहजर विद्यार्थ्यांना टिक करून एकत्र मेसेज, आणि बोर्डाची एकत्र हॉल तिकीट PDF आपोआप एकेका विद्यार्थ्याची स्वतंत्र PDF करणे.</li>
+        <li><b>📚 स्टडी नोट्स व मोफत सराव परीक्षा:</b> विद्यार्थ्यांसाठी View-Only व Watermark असलेले नोट्स पोर्टल (प्रश्न-उत्तरांसह) आणि MS-CIT (Session 1–50) व इतर कोर्सेससाठी Excel प्रश्न बँक व मोफत सराव परीक्षा (९ AM–९ PM व रविवार सुट्टी OTP नियंत्रणासह).</li>
+        <li><b>🎨 ब्रँडिंग स्टुडिओ:</b> MKCL पोस्टर/व्हिडिओवर लाईव्ह रंग व साईज बदलून सेंटरचे नाव जोडून डाउनलोड करणे व टॉपर अभिनंदन पोस्टर बनवणे.</li>
+      </ul>
+
+      <h3 style="color:#1e3a8a; margin-top:18px;">भाग २: MKCL SOLAR वेबसाइटवरून रिपोर्ट कसे डाउनलोड करावेत?</h3>
+      <ol style="font-size:0.88rem; line-height:1.65; color:#1e293b;">
+        <li><b>१ला रिपोर्ट (ERA Credentials):</b> MKCL SOLAR मध्ये लॉगिन करा ➔ वरच्या मेनूमधून <b>Report</b> ➔ <b>Admission</b> ➔ डावीकडून <b>Era Credentials</b> निवडा ➔ Course व Exam Name निवडून <b>Search</b> दाबा ➔ उजवीकडील <b>CSV</b> बटणाने फाईल डाउनलोड करा आणि आपल्या ॲपमधील <b>🔑 ERA Credentials अपलोड (.CSV)</b> ने अपलोड करा.</li>
+        <li><b>२रा रिपोर्ट (Learner Basic Details):</b> <b>Report</b> ➔ <b>Admission</b> ➔ डावीकडून <b>Learner Basic Details</b> निवडा ➔ Course, Year (उदा. 2026) व Month निवडून <b>Search</b> दाबा ➔ <b>CSV</b> बटणाने फाईल डाउनलोड करा आणि आपल्या ॲपमधील <b>📋 Basic Details अपलोड (.CSV)</b> ने अपलोड करा.</li>
+      </ol>
+
+      <h3 style="color:#b45309; margin-top:18px;">भाग ३: Google Firebase नेमके काय करते? (₹0 मोफत Spark Plan)</h3>
+      <ul style="font-size:0.88rem; line-height:1.65; color:#1e293b;">
+        <li><b>सुरक्षित लॉगिन (Authentication):</b> फक्त अधिकृत व्यक्तीच (<code>worldinfotech</code> Username व पासवर्डने) डॅशबोर्ड उघडू शकते. पासवर्ड विसरल्यास नोंदणीकृत Gmail वर रिसेट लिंक येते.</li>
+        <li><b>ऑनलाइन क्लाउड डेटा साठवणूक (Realtime Database):</b> तुमचा सर्व डेटा Google च्या सुरक्षित सर्व्हरवर (प्रोजेक्ट: <code>world-infotech</code>) सेव्ह होतो. कॉम्प्युटर किंवा मोबाईल बदलला तरी एकही रेकॉर्ड हरवत नाही.</li>
+        <li><b>मोबाईल व कॉम्प्युटर Live Sync:</b> ऑफिसच्या कॉम्प्युटरवर सेव्ह केलेली माहिती एका सेकंदात मोबाईलवरही अपडेट होते.</li>
+        <li><b>आयुष्यभर मोफत मर्यादा:</b> मोफत Spark Plan मध्ये मिळणारे <b>1 GB स्टोरेज</b> आणि <b>10 GB मासिक डेटा ट्रान्सफर</b> आपल्या सेंटरसाठी आयुष्यभर पूर्णपणे मोफत (₹0) पुरेसे आहे.</li>
+      </ul>
+
+      <h3 style="color:#6d28d9; margin-top:18px;">भाग ४: GitHub Pages होस्टिंग व अपडेट सेटिंग्ज</h3>
+      <ul style="font-size:0.88rem; line-height:1.65; color:#1e293b;">
+        <li><b>कायमस्वरूपी लाईव्ह वेबसाइट लिंक:</b> <code>https://github.io</code></li>
+        <li><b>कोड अपडेट करण्याची पद्धत:</b> GitHub वरील <code>worldinfotech_enquiry</code> रिपॉझिटरी उघडा ➔ <b>Add file</b> ➔ <b>Upload files</b> वर क्लिक करा ➔ नवीन सेव्ह केलेली <code>index.html</code> फाईल अपलोड करून खाली <b>Commit changes</b> दाबा. १ मिनिटात वेबसाइट अपडेट होते.</li>
+        <li><b>सुरक्षा सेटिंग (Authorized Domains):</b> Firebase Authentication Settings मध्ये फक्त <code>worldinfotechcomputer.github.io</code> हे डोमेन अधिकृत ठेवले आहे.</li>
+      </ul>
+    </div>
+  </div>
 
 
 
@@ -348,7 +922,33 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
       </div>
       <div class="form-group"><label>पुढील फॉलो-अप / डेमो तारीख</label><input type="date" id="admFollowDate"></div>
     </div>
-    <div class="form-group"><label>रेफरन्स</label><input type="text" id="admRef"></div>
+        <div class="form-group" style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #cbd5e1;">
+      <label style="color:var(--primary); margin-bottom:6px;">📣 तुम्हाला आमच्या सेंटरची माहिती कोठून मिळाली? (Source of Admission):</label>
+      <select id="enqSourceCategory" onchange="toggleReferralInput()" style="margin-bottom:8px;">
+        <option value="Reference - Ex-Students">🎓 Reference: माजी विद्यार्थी (Ex-Students)</option>
+        <option value="Reference - Friends">🤝 Reference: मित्र (Friends)</option>
+        <option value="Reference - Family">👨‍👩‍👧 Reference: कुटुंब / नातेवाईक (Family)</option>
+        <option value="Social Media - WhatsApp">💬 Social Media: WhatsApp</option>
+        <option value="Social Media - Instagram">📸 Social Media: Instagram</option>
+        <option value="Social Media - Facebook">📘 Social Media: Facebook</option>
+        <option value="Social Media - YouTube">▶️ Social Media: YouTube</option>
+        <option value="Social Media - X (Twitter)">✖ Social Media: X (Twitter)</option>
+        <option value="Outdoors - Center Board">🪧 Outdoors: सेंटर बोर्ड (Center Board)</option>
+        <option value="Outdoors - Hoarding">🏙️ Outdoors: होर्डिंग (Hoarding)</option>
+        <option value="Outdoors - Bus / Train">🚌 Outdoors: बस / रेल्वे जाहिरात</option>
+        <option value="Print Media - Pamphlet / Leaflet">📄 Print Media: पॅम्प्लेट / लीफलेट / पोस्टर</option>
+        <option value="Print Media - Standee">🧍 Print Media: स्टँडी (Standee)</option>
+        <option value="Events - Seminars / e-Test">🎤 Events: सेमिनार / Send-off / e-Test</option>
+        <option value="Mass Media - Newspaper / TV / Radio">📰 Mass Media: वर्तमानपत्र / TV / रेडिओ</option>
+        <option value="Other">✏️ इतर (Other)</option>
+      </select>
+
+      <div id="enqReferralBox">
+        <label style="font-size:0.82rem; color:#15803d;">🏆 कोणाच्या संदर्भाने आलात? (विद्यार्थी / मित्राचे पूर्ण नाव लिहा - बक्षीस नोंदीसाठी):</label>
+        <input type="text" id="admRef" placeholder="उदा. Swapnil Rajendra Desai">
+      </div>
+    </div>
+
     <div class="form-group">
       <label>पहिला रिमार्क</label>
       <div class="mic-wrap">
@@ -410,13 +1010,134 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
     <div class="form-group"><label>लोगो बदला</label><input type="file" accept="image/*" onchange="handleLogoUpload(event)"></div>
     <div class="form-group"><label>मुख्य कोर्सेस यादी (प्रत्येक ओळीनंतर Enter दाबा)</label><textarea id="setCourses" rows="5"></textarea></div>
     <div class="form-group"><label>मोफत बोनस कोर्सेस यादी (प्रत्येक ओळीनंतर Enter दाबा)</label><textarea id="setFreeCourses" rows="4"></textarea></div>
+        <div class="grid-2">
+      <div class="form-group">
+        <label>💳 फी स्वीकारण्यासाठी UPI ID किंवा मोबाईल नंबर (QR साठी):</label>
+        <input type="text" id="setUpiId" placeholder="उदा. 9850195065@ybl किंवा 9850195065">
+      </div>
+      <div class="form-group">
+        <label>🖥️ लॅबमधील एकूण कॉम्प्युटर्स (Total PCs - फक्त रिपोर्टसाठी):</label>
+        <input type="number" id="setTotalPCs" placeholder="उदा. 15" value="15">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>🗺️ सेंटर Google Map लोकेशन लिंक:</label>
+      <input type="text" id="setMapLink" value="https://google.com">
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>📸 Instagram / Facebook लिंक:</label>
+        <input type="text" id="setSocialInsta" placeholder="Instagram किंवा Facebook लिंक">
+      </div>
+      <div class="form-group">
+        <label>▶️ YouTube चॅनेल लिंक:</label>
+        <input type="text" id="setSocialYt" placeholder="YouTube लिंक">
+      </div>
+    </div>
+
+    <div style="background:#fff7ed; padding:10px; border-radius:8px; border:1px solid #fdba74; margin-bottom:10px;">
+      <label style="color:#c2410c; margin-bottom:6px;">⏰ सराव परीक्षा OTP ऑफिस वेळ व सुट्टी नियंत्रण:</label>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+        <span>वेळ: <b>9:00 AM ते 9:00 PM (रविवार सुट्टी)</b></span>
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#dc2626;">
+          <input type="checkbox" id="setHolidayMode" style="width:16px; height:16px;">
+          <b>🏖️ आज शासकीय सुट्टी आहे (Holiday Mode ON)</b>
+        </label>
+      </div>
+    </div>
+
     <div style="display:flex; gap:10px; justify-content:flex-end;">
       <button class="btn btn-outline" onclick="closeModal('settingsModal')">रद्द करा</button>
       <button class="btn btn-primary" onclick="saveSettings()">💾 सेव्ह करा</button>
     </div>
   </div>
 </div>
+<!-- MODAL 4: SMART MESSAGE & REMINDER EDITOR -->
+<div id="smartMsgModal" class="modal hidden">
+  <div class="modal-content" style="max-width:600px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">
+      <h3 id="smStudentTitle" style="margin:0; color:var(--primary); font-size:1.05rem;">📲 स्मार्ट मेसेज व रिमाइंडर</h3>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px;" onclick="closeModal('smartMsgModal')">✖</button>
+    </div>
 
+    <input type="hidden" id="smDbKey">
+    <div class="form-group">
+      <label>📋 मेसेजचा प्रकार निवडा (Template):</label>
+      <select id="smTemplateSelect" onchange="loadSmartTemplate()">
+        <option value="era">🔐 1) ERA Login ID & Password पाठवा</option>
+        <option value="welcome">🎉 2) नवीन ॲडमिशन स्वागत मेसेज (Welcome)</option>
+        <option value="fee_absent">🔴 3) फी बाकी + क्लासला गैरहजर (Partial Paid & Absent)</option>
+        <option value="fee_regular">🟠 4) फी बाकी पण क्लासला नियमित (सौम्य आठवण)</option>
+        <option value="paid_absent">🔵 5) फी पूर्ण जमा पण गैरहजर (Full Paid & Absent)</option>
+        <option value="parent_prog">👨‍👩‍👧 6) पालक प्रगती अहवाल (Parent Progress Update)</option>
+        <option value="next_course">🎓 7) कोर्स पूर्ण झाल्यावर पुढील KLiC कोर्स ऑफर</option>
+        <option value="bday_1">🎂 8) वाढदिवस शुभेच्छा - मराठी (सविस्तर)</option>
+        <option value="bday_2">✨ 9) वाढदिवस शुभेच्छा - प्रेरणादायी (करिअर)</option>
+        <option value="bday_3">🎈 10) Birthday Wish - English</option>
+      </select>
+    </div>
+
+    <div style="background:#f1f5f9; padding:6px 10px; border-radius:8px 8px 0 0; border:1px solid #cbd5e1; border-bottom:none; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <span style="font-size:0.78rem; color:#475569; font-weight:600;">फॉरमॅट (शब्द निवडून दाबा):</span>
+      <button type="button" class="btn btn-outline" style="padding:3px 9px; font-weight:bold;" onclick="applyWaFormat('*')" title="Bold (*शब्द*)">B</button>
+      <button type="button" class="btn btn-outline" style="padding:3px 9px; font-style:italic;" onclick="applyWaFormat('_')" title="Italic (_शब्द_)">I</button>
+      <button type="button" class="btn btn-outline" style="padding:3px 9px; text-decoration:underline;" onclick="applyWaFormat('u')" title="Underline">U</button>
+      <button type="button" class="btn btn-outline" style="padding:3px 9px; text-decoration:line-through;" onclick="applyWaFormat('~')" title="Strikethrough (~शब्द~)">S</button>
+    </div>
+    <textarea id="smMessageBox" rows="10" style="border-radius:0 0 8px 8px; font-family:inherit; font-size:0.88rem; line-height:1.45;"></textarea>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button type="button" class="btn btn-outline" onclick="closeModal('smartMsgModal')">रद्द करा</button>
+      <button type="button" class="btn btn-success" onclick="sendAndLogSmartMessage()">🚀 WhatsApp वर पाठवा आणि नोंद करा</button>
+    </div>
+
+    <div style="margin-top:15px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+      <strong style="font-size:0.85rem; color:#334155;">📜 यापूर्वी पाठवलेल्या रिमाइंडरची नोंद (History):</strong>
+      <div id="smHistoryList" style="max-height:130px; overflow-y:auto; margin-top:6px; font-size:0.8rem;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 5: ASSIGN LAB BATCH & PC SEAT -->
+<div id="assignBatchModal" class="modal hidden">
+  <div class="modal-content" style="max-width:520px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">
+      <h3 style="margin:0; color:var(--primary); font-size:1.05rem;">🖥️ बॅच व कॉम्प्युटर सीट नेमून द्या</h3>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px;" onclick="closeModal('assignBatchModal')">✖</button>
+    </div>
+
+    <div class="form-group">
+      <label>👤 विद्यार्थी निवडा:</label>
+      <select id="abStudentSelect"></select>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>⏰ नवीन बॅच वेळ निवडा:</label>
+        <select id="abBatchTime">
+          <option value="08:00 AM To 09:00 AM">08:00 AM To 09:00 AM</option>
+          <option value="09:15 AM To 11:00 AM">09:15 AM To 11:00 AM</option>
+          <option value="11:00 AM To 01:00 PM">11:00 AM To 01:00 PM</option>
+          <option value="01:00 PM To 03:00 PM">01:00 PM To 03:00 PM</option>
+          <option value="03:00 PM To 05:00 PM">03:00 PM To 05:00 PM</option>
+          <option value="05:00 PM To 07:00 PM">05:00 PM To 07:00 PM</option>
+          <option value="07:00 PM To 08:30 PM">07:00 PM To 08:30 PM</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>🖥️ कॉम्प्युटर नंबर (फक्त रिपोर्टसाठी):</label>
+        <select id="abPcSelect"></select>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button type="button" class="btn btn-outline" onclick="closeModal('assignBatchModal')">रद्द करा</button>
+      <button type="button" class="btn btn-success" onclick="saveStudentBatchAssignment()">✅ बॅच सेव्ह करा</button>
+    </div>
+  </div>
+</div>
 
 
 
@@ -605,6 +1326,91 @@ function updateEnhancedDashboard() {
       }).join('') || '<p style="color:#64748b; font-size:0.85rem;">अद्याप एन्क्वायरी डेटा नाही.</p>';
     }
   }
+    renderMKCLAnalyticsChart();
+
+}
+
+function renderMKCLAnalyticsChart() {
+  var box = document.getElementById("mkclAnalyticsChartBox");
+  var yrSel = document.getElementById("dashEraYearFilter");
+  var mSel = document.getElementById("dashEraMonthFilter");
+  if (!box || typeof mkclImportedStudents === "undefined") return;
+
+  var yearsSet = new Set();
+  var monthsSet = new Set();
+  mkclImportedStudents.forEach(function(s) {
+    var adm = s.admMonth || "";
+    if (adm) monthsSet.add(adm);
+    var yrMatch = adm.match(/20\d{2}/);
+    if (yrMatch) yearsSet.add(yrMatch[0]);
+  });
+
+  var curYr = yrSel.value;
+  yrSel.innerHTML = '<option value="all">📅 सर्व वर्षे (' + yearsSet.size + ')</option>';
+  Array.from(yearsSet).sort().forEach(function(y) {
+    yrSel.innerHTML += '<option value="' + y + '">' + y + '</option>';
+  });
+  if (Array.from(yearsSet).includes(curYr)) yrSel.value = curYr;
+
+  var curM = mSel.value;
+  mSel.innerHTML = '<option value="all">🗓️ सर्व महिने (' + monthsSet.size + ')</option>';
+  Array.from(monthsSet).forEach(function(m) {
+    mSel.innerHTML += '<option value="' + m + '">' + m + '</option>';
+  });
+  if (Array.from(monthsSet).includes(curM)) mSel.value = curM;
+
+  var selYr = yrSel.value;
+  var selM = mSel.value;
+  var filtered = mkclImportedStudents.filter(function(s) {
+    var adm = s.admMonth || "";
+    var okYr = (selYr === "all" || adm.includes(selYr));
+    var okM = (selM === "all" || adm === selM);
+    return okYr && okM;
+  });
+
+  var total = filtered.length;
+  if (total === 0) {
+    box.innerHTML = '<p style="color:#64748b; font-size:0.88rem;">निवडलेल्या कालावधीसाठी डेटा उपलब्ध नाही.</p>';
+    return;
+  }
+
+  var mscitCnt = 0, klicCnt = 0, otherCnt = 0;
+  var klicBreakdown = {};
+
+  filtered.forEach(function(s) {
+    var c = (s.course || "").toLowerCase();
+    if (c.includes("ms-cit") || c.includes("mscit")) {
+      mscitCnt++;
+    } else if (c.includes("klic")) {
+      klicCnt++;
+      klicBreakdown[s.course] = (klicBreakdown[s.course] || 0) + 1;
+    } else {
+      otherCnt++;
+    }
+  });
+
+  var mscitPct = Math.round((mscitCnt / total) * 100);
+  var klicPct = Math.round((klicCnt / total) * 100);
+  var otherPct = Math.round((otherCnt / total) * 100);
+
+  var html = '<div style="margin-bottom:12px; font-size:0.9rem; color:#334155;">एकूण प्रवेश विद्यार्थी: <b style="font-size:1.1rem; color:#1e3a8a;">' + total + '</b></div>' +
+    '<div class="prog-row"><div class="prog-label"><span>🖥️ MS-CIT</span><span><b>' + mscitCnt + ' विद्यार्थी</b> (' + mscitPct + '%)</span></div>' +
+    '<div class="prog-track"><div class="prog-fill" style="width:' + mscitPct + '%; background:#2563eb;"></div></div></div>' +
+    '<div class="prog-row"><div class="prog-label"><span>🎓 KLiC कोर्सेस (सर्व मिळून)</span><span><b>' + klicCnt + ' विद्यार्थी</b> (' + klicPct + '%)</span></div>' +
+    '<div class="prog-track"><div class="prog-fill" style="width:' + klicPct + '%; background:#16a34a;"></div></div></div>';
+
+  if (otherCnt > 0) {
+    html += '<div class="prog-row"><div class="prog-label"><span>🎁 फ्री / इतर कोर्सेस</span><span><b>' + otherCnt + ' विद्यार्थी</b> (' + otherPct + '%)</span></div>' +
+            '<div class="prog-track"><div class="prog-fill" style="width:' + otherPct + '%; background:#f97316;"></div></div></div>';
+  }
+
+  var kKeys = Object.keys(klicBreakdown);
+  if (kKeys.length > 0) {
+    html += '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1; font-size:0.83rem; color:#475569;"><b>📌 KLiC कोर्सनिहाय तपशील:</b> ' +
+      kKeys.map(function(k) { return k + ' (<b>' + klicBreakdown[k] + '</b>)'; }).join(' | ') + '</div>';
+  }
+
+  box.innerHTML = html;
 }
 
 
@@ -764,6 +1570,8 @@ function saveAdminEnquiry() {
     status: document.getElementById('admStatus').value,
     nextDate: document.getElementById('admFollowDate').value,
     ref: document.getElementById('admRef').value,
+    source: document.getElementById('enqSourceCategory') ? document.getElementById('enqSourceCategory').value : "Direct",
+
     isNewOnline: false, eraId: "",
     history: [{ date: new Date().toLocaleString('mr-IN'), note: remark }]
   }).then(() => { closeModal('newEnquiryModal'); });
@@ -850,6 +1658,13 @@ function openSettings() {
   document.getElementById('setReviewLink').value = appSettings.reviewLink || '';
   document.getElementById('setCourses').value = appSettings.courses.join('\n');
   document.getElementById('setFreeCourses').value = appSettings.freeCourses.join('\n');
+  document.getElementById('setUpiId').value = appSettings.upiId || "9850195065";
+  document.getElementById('setTotalPCs').value = appSettings.totalPCs || 15;
+  document.getElementById('setMapLink').value = appSettings.mapLink || "https://google.com";
+  document.getElementById('setSocialInsta').value = appSettings.socialInsta || "";
+  document.getElementById('setSocialYt').value = appSettings.socialYt || "";
+  document.getElementById('setHolidayMode').checked = !!appSettings.holidayMode;
+
   openModal('settingsModal');
 }
 
@@ -868,11 +1683,20 @@ function saveSettings() {
   appSettings.reviewLink = document.getElementById('setReviewLink').value;
   appSettings.courses = document.getElementById('setCourses').value.split('\n').map(x => x.trim()).filter(Boolean);
   appSettings.freeCourses = document.getElementById('setFreeCourses').value.split('\n').map(x => x.trim()).filter(Boolean);
+  appSettings.upiId = document.getElementById('setUpiId').value.trim() || "9850195065";
+  appSettings.totalPCs = parseInt(document.getElementById('setTotalPCs').value) || 15;
+  appSettings.mapLink = document.getElementById('setMapLink').value.trim() || "https://google.com";
+  appSettings.socialInsta = document.getElementById('setSocialInsta').value.trim();
+  appSettings.socialYt = document.getElementById('setSocialYt').value.trim();
+  appSettings.holidayMode = document.getElementById('setHolidayMode').checked;
+
   db.ref('settings').set(appSettings).then(() => {
-    alert("सेटिंग्ज सेव्ह झाल्या!");
+    updateVisitingCardUI();
+    alert("सेटिंग्ज सेव्ह झाल्या आणि डिजिटल व्हिसिटिंग कार्ड / QR अपडेट झाले!");
     closeModal('settingsModal');
   });
 }
+
 
 function downloadJSONBackup() {
   const blob = new Blob([JSON.stringify(allEnquiries, null, 2)], { type: 'application/json' });
@@ -924,6 +1748,17 @@ auth.onAuthStateChanged(function(user) {
         var filterSel = document.getElementById("mkclCourseFilter");
         var prevVal = filterSel.value;
         filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + coursesSet.size + ')</option>';
+        var klicCount = mkclImportedStudents.filter(function(x) { return (x.course || "").toLowerCase().includes("klic"); }).length;
+        filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + coursesSet.size + ')</option>';
+        if (klicCount > 0) {
+          filterSel.innerHTML += '<option value="ALL_KLIC">🎓 सर्व KLiC कोर्सेस (' + klicCount + ')</option>';
+        }
+        coursesSet.forEach(function(c) {
+          var cnt = mkclImportedStudents.filter(function(x) { return x.course === c; }).length;
+          filterSel.innerHTML += '<option value="' + c + '">' + c + ' (' + cnt + ')</option>';
+        });
+
+
 
         filterSel.innerHTML = '<option value="all">सर्व कोर्सेस (' + coursesSet.size + ')</option>';
 coursesSet.forEach(function(c) {
@@ -952,13 +1787,15 @@ function importMKCLCSV(e) {
       if (cols.length >= 7) {
         var lCode = cols[1].trim();
         var exists = mkclImportedStudents.some(function(x) { return x.learnerCode === lCode; });
-                if (!exists && lCode) {
+                    if (!exists && lCode) {
+          var courseNameStr = cols[3].trim();
+          var isKlicCourse = courseNameStr.toLowerCase().includes("klic");
           var currentAdm = document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "";
-          var currentExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "";
+          var currentExam = isKlicCourse ? "KLiC (No Fixed Exam)" : (document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "");
           var st = {
             learnerCode: lCode,
             name: cols[2].trim(),
-            course: cols[3].trim(),
+            course: courseNameStr,
             loginId: cols[4].trim(),
             password: cols[5].trim(),
             mobile: cols[6].trim().replace(/\D/g, "").slice(-10),
@@ -969,6 +1806,7 @@ function importMKCLCSV(e) {
           };
           db.ref('era_credentials').push(st);
           addedCount++;
+
 
 
           // जर हा विद्यार्थी आधी एन्क्वायरीमध्ये असेल तर त्याचे स्टेटस Joined करणे
@@ -992,13 +1830,22 @@ function renderMKCLList() {
   var selectedExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "all";
   var q = (document.getElementById("mkclSearchInput").value || "").toLowerCase();
 
+    var isKlicSelected = (selectedCourse === "ALL_KLIC" || selectedCourse.toLowerCase().includes("klic"));
+
+  var isKlicSelected = (selectedCourse === "ALL_KLIC" || selectedCourse.toLowerCase().includes("klic"));
+
   var list = mkclImportedStudents.filter(function(s) {
-    var matchCourse = (selectedCourse === "all" || s.course === selectedCourse);
+    var matchCourse = (selectedCourse === "all") || 
+                      (selectedCourse === "ALL_KLIC" && (s.course || "").toLowerCase().includes("klic")) || 
+                      (s.course === selectedCourse);
     var matchStatus = (selectedStatus === "all" || (selectedStatus === "sent" && s.sent) || (selectedStatus === "pending" && !s.sent));
-    var matchExam = (!s.examMonth || selectedExam === "all" || s.examMonth === selectedExam);
+    var matchExam = isKlicSelected || (s.examMonth === "KLiC (No Fixed Exam)") || (!s.examMonth || selectedExam === "all" || s.examMonth === selectedExam);
     var matchText = (s.name || "").toLowerCase().includes(q) || (s.mobile || "").includes(q) || (s.learnerCode || "").toLowerCase().includes(q);
     return matchCourse && matchStatus && matchExam && matchText;
   });
+
+  };
+
 
 
   var sentCount = mkclImportedStudents.filter(function(s) { return s.sent; }).length;
@@ -1023,13 +1870,18 @@ function renderMKCLList() {
           '<strong>' + s.name + '</strong> ' + (s.sent ? '<span class="tag tag-free">✅ पाठवले</span>' : '<span class="tag tag-new">⏳ बाकी</span>') +
           '<div style="font-size:0.85rem; color:#475569;">📚 ' + s.course + ' | 📞 <b>' + s.mobile + '</b> | 🆔 ' + s.learnerCode + '</div>' +
           '<div style="font-size:0.85rem; color:#1e3a8a;">🔑 Login: <b>' + s.loginId + '</b> | Pass: <b>' + s.password + '</b></div>' +
-          (s.examMonth ? '<div style="font-size:0.82rem; color:#15803d; margin-top:2px;">📅 Batch: <b>' + (s.admMonth || '-') + '</b> | 📝 Exam: <b>' + s.examMonth + '</b></div>' : '') +
+                    ((s.course || "").toLowerCase().includes("klic") 
+            ? '<div style="font-size:0.82rem; color:#15803d; margin-top:2px;">📅 Admission: <b>' + (s.admMonth || '-') + '</b> | 📝 Exam: <b>३ महिन्यांत ERA पूर्ण झाल्यावर</b></div>'
+            : (s.examMonth ? '<div style="font-size:0.82rem; color:#15803d; margin-top:2px;">📅 Batch: <b>' + (s.admMonth || '-') + '</b> | 📝 Exam: <b>' + s.examMonth + '</b></div>' : '')) +
+          (s.payStatus ? '<div style="font-size:0.8rem; margin-top:2px;">💳 फी स्टेटस: <b style="color:' + (s.payStatus === "Full Paid" ? "#16a34a" : "#ea580c") + ';">' + s.payStatus + '</b>' + (s.dob ? ' | 🎂 DOB: <b>' + s.dob + '</b>' : '') + '</div>' : '') +
+          (s.lastReminder ? '<div style="font-size:0.78rem; color:#2563eb; margin-top:2px;">📩 रिमाइंडर नोंद: <b>' + s.lastReminder + '</b></div>' : '') +
         '</div>' +
-      '</div>' +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-        '<a href="tel:' + s.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
-        '<button class="btn btn-success" onclick="sendMKCLCredentials(\'' + s.dbKey + '\')">💬 ERA Credentials पाठवा</button>' +
-        '<button class="btn btn-danger" onclick="deleteERAStudent(\'' + s.dbKey + '\')">🗑️</button>' +
+        '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+          '<a href="tel:' + s.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
+          '<button class="btn btn-primary" onclick="openSmartMsgModal(\'' + s.dbKey + '\')">📲 मेसेज / रिमाइंडर निवडा</button>' +
+          '<button class="btn btn-success" onclick="sendMKCLCredentials(\'' + s.dbKey + '\')">💬 ERA पाठवा</button>' +
+          '<button class="btn btn-danger" onclick="deleteERAStudent(\'' + s.dbKey + '\')">🗑️</button>' +
+
       '</div>' +
     '</div>';
   }).join("");
@@ -1040,23 +1892,50 @@ function renderMKCLList() {
 
 function copyERAGroupList() {
   var selectedCourse = document.getElementById("mkclCourseFilter").value;
-  var list = mkclImportedStudents.filter(function(s) {
-    return selectedCourse === "all" || s.course === selectedCourse;
-  });
-  if (list.length === 0) return alert("यादीत विद्यार्थी नाहीत.");
+  var selectedExam = document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "all";
+  var isKlicSelected = (selectedCourse === "ALL_KLIC" || selectedCourse.toLowerCase().includes("klic"));
 
-  var title = selectedCourse === "all" ? "सर्व कोर्सेस" : selectedCourse;
-  var eraLink = "https:" + "//era.mkcl." + "org";
-  var txt = "🎓 *" + appSettings.centerName + "*\n📋 *" + title + " - ERA Login ID & Password यादी:*\n\n";
+  var list = mkclImportedStudents.filter(function(s) {
+    var matchCourse = (selectedCourse === "all") || 
+                      (selectedCourse === "ALL_KLIC" && (s.course || "").toLowerCase().includes("klic")) || 
+                      (s.course === selectedCourse);
+    var matchExam = isKlicSelected || (s.examMonth === "KLiC (No Fixed Exam)") || (s.examMonth === selectedExam);
+    return matchCourse && matchExam;
+  });
+
+  if (list.length === 0) {
+    return alert("निवडलेल्या फिल्टरसाठी यादीत एकही विद्यार्थी नाही!");
+  }
+
+  var title = isKlicSelected 
+    ? (selectedCourse === "ALL_KLIC" ? "सर्व KLiC कोर्सेस" : selectedCourse) 
+    : ((selectedCourse === "all" ? "सर्व कोर्सेस" : selectedCourse) + " (" + selectedExam + ")");
+
+  var playStoreLink = "https:" + "//play.google." + "com/store/apps/details?id=mkcl.org.mkclLearnerApp";
+  var desktopLink = "https:" + "//mkcledu-my.sharepoint." + "com/personal/mkclsupport_mkcl_org/_layouts/15/guestaccess.aspx?share=IQBQr6MJQBNEQrfiesvft9thAR9X55sa0qz5RAQtTvtyM8A&e=uoPScc";
+
+  var txt = "🎓 *" + appSettings.centerName + "*\n" +
+            "📋 *" + title + " - ERA Login ID & Password यादी (" + list.length + " विद्यार्थी):*\n\n";
+
   list.forEach(function(s, i) {
     txt += (i + 1) + ". *" + s.name + "*\n   👤 ID: `" + s.loginId + "` | 🔑 Pass: `" + s.password + "`\n";
   });
-  txt += "\n🌐 *लॉगिन वेबसाईट:* " + eraLink + "\n📍 *" + appSettings.centerName + "*";
+
+  txt += "\n📱 *१) मोबाईलवरून शिकण्यासाठी (Play Store वरून MKCL ECHO Learner App डाउनलोड करा):*\n" +
+         playStoreLink + "\n\n" +
+         "💻 *२) डेस्कटॉप आणि लॅपटॉपवर शिकण्यासाठी (खालील लिंकवर क्लिक करून डाउनलोड करा):*\n" +
+         desktopLink + "\n\n" +
+         "💡 *महत्त्वाची सूचना:* दररोज तुमच्या घरच्या कॉम्प्युटर किंवा लॅपटॉपवर या लॉगिन तपशीलांसह लॉगिन करून *MKCL ERA LIVE 2.0* मधून आनंदाने अभ्यास करा, किंवा दररोज नियमितपणे तुमच्या *World Infotech Computer* सेंटरवर येऊन शिका! 🎓✨\n\n" +
+         "⚠️ _हा तुमचा वैयक्तिक लर्निंग कोड (Login ID & Password) आहे. कृपया हा इतर कोणाशीही शेअर करू नका किंवा पाठवू नका._ 🔒\n\n" +
+         "📍 *" + appSettings.centerName + "*\n" +
+         "📞 *Contact: 9850195065 | WhatsApp: 8788042524*";
 
   navigator.clipboard.writeText(txt).then(function() {
-    alert("Login ID आणि Password सह संपूर्ण यादी कॉपी झाली आहे! आता WhatsApp ग्रुपवर Paste करा.");
+    alert(title + " ची यादी (" + list.length + " विद्यार्थी) कॉपी झाली आहे!");
   });
 }
+
+
 
 function exportERACSV() {
   if (mkclImportedStudents.length === 0) return alert("डाउनलोड करण्यासाठी डेटा नाही.");
@@ -1140,9 +2019,12 @@ function sendMKCLCredentials(dbKey) {
 
   } else {
     // 🎓 २. मुख्य कोर्ससाठीचा मेसेज (MS-CIT / KLiC - Admission & Exam Month सह)
-            var admMonth = s.admMonth || (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026");
+                var admMonth = s.admMonth || (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026");
     var examMonth = s.examMonth || (document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "February Exam - 2027");
-
+    var isKlic = (s.course || "").toLowerCase().includes("klic");
+    var examLine = isKlic 
+      ? "📝 *Exam:* ERA पूर्ण केल्यानंतर विद्यार्थ्यांच्या सोयीनुसार — *प्रवेश मिळाल्यापासून ३ महिन्यांच्या आत* (Within 3 months of admission, after ERA completion)\n" 
+      : "📝 *Exam:* " + examMonth + "\n";
 
     msg = "🙏\n" +
           "🖥️ *WORLD INFOTECH COMPUTER EDUCATION* 🖥️\n" +
@@ -1153,21 +2035,24 @@ function sendMKCLCredentials(dbKey) {
           "अभिनंदन! आपला प्रवेश यशस्वीरित्या निश्चित झाला आहे. 🎉\n" +
           "📚 *Course:* " + s.course + "\n" +
           "📅 *Admission Month:* " + admMonth + "\n" +
-          "📝 *Exam:* " + examMonth + "\n" +
+          examLine +
           "🆔 *Learner Code:* " + s.learnerCode + "\n" +
           "👤 *Full Name:* *" + s.name + "*\n\n" +
           "🔐 *MKCL ERA Live 2.0 and MKCL ECHO Learner App Login Details:*\n" +
           "• *Username:* `" + s.loginId + "`\n" +
           "• *Password:* `" + s.password + "`\n\n" +
-          "📱 *1) Download for your Phone (Play Store - MKCL ECHO Learner App):*\n" +
+          "📱 *१) मोबाईलवरून शिकण्यासाठी (Play Store वरून MKCL ECHO Learner App डाउनलोड करा):*\n" +
           playStoreLink + "\n\n" +
-          "💻 *2) Download for your Desktop & Laptop (ERA Live 2.0):*\n" +
+          "💻 *२) डेस्कटॉप आणि लॅपटॉपवर शिकण्यासाठी (खालील लिंकवर क्लिक करून डाउनलोड करा):*\n" +
           desktopLink + "\n\n" +
-          "💡 दररोज घरच्या कॉम्प्युटर/लॅपटॉपवर लॉगिन करून MKCL ERA LIVE 2.0 मधून अभ्यास करा किंवा नियमितपणे *World Infotech Computer* सेंटरवर येऊन सराव करा.\n" +
-          "⚠️ _This is your personal learning code. Do not send or share with anyone else._\n\n" +
-          "👍 *Best of Luck!* 👍\n" +
-          "*WORLD INFOTECH COMPUTER EDUCATION*\n" +
-          "*Mobile: 9850195065 | WhatsApp: 8788042524*";
+          "💡 *महत्त्वाची सूचना:* दररोज तुमच्या घरच्या कॉम्प्युटर किंवा लॅपटॉपवर या लॉगिन तपशीलांसह लॉगिन करून *MKCL ERA LIVE 2.0* मधून आनंदाने अभ्यास करा, किंवा दररोज नियमितपणे तुमच्या *World Infotech Computer* सेंटरवर येऊन शिका! 🎓✨\n\n" +
+          "⚠️ _हा तुमचा वैयक्तिक लर्निंग कोड (Login ID & Password) आहे. कृपया हा इतर कोणाशीही शेअर करू नका किंवा पाठवू नका._ 🔒\n\n" +
+          "👍 *पुढील वाटचालीस हार्दिक शुभेच्छा! (Best of Luck!)* 👍\n" +
+          "🖥️ *WORLD INFOTECH COMPUTER EDUCATION*\n" +
+          "📞 *Mobile: 9850195065 | WhatsApp: 8788042524*";
+
+
+
   }
 
   var url = "https:" + "//api.whatsapp." + "com/send?phone=91" + s.mobile + "&text=" + encodeURIComponent(msg);
@@ -1203,9 +2088,15 @@ function deleteSelectedERA() {
 }
 
 
+function saveDropdownListsToDB() {
+  var admArr = Array.from(document.getElementById('eraAdmMonth').options).map(function(o) { return o.value; });
+  var examArr = Array.from(document.getElementById('eraExamMonth').options).map(function(o) { return o.value; });
+  db.ref('settings/eraLists').set({ admList: admArr, examList: examArr });
+}
+
 function addCustomDropdownOption(selectId, promptMsg) {
   var sel = document.getElementById(selectId);
-  var customVal = prompt(promptMsg, sel.value);
+  var customVal = prompt(promptMsg, "");
   if (customVal && customVal.trim() !== "") {
     var cleanVal = customVal.trim();
     var opt = document.createElement("option");
@@ -1213,9 +2104,1567 @@ function addCustomDropdownOption(selectId, promptMsg) {
     opt.text = cleanVal;
     opt.selected = true;
     sel.add(opt);
-    renderMKCLList();
+    saveDropdownListsToDB();
+    if (selectId === 'eraExamMonth') renderMKCLList();
   }
 }
+
+function removeDropdownOption(selectId) {
+  var sel = document.getElementById(selectId);
+  if (sel.options.length <= 1) {
+    return alert("यादीत किमान एक पर्याय राहणे आवश्यक आहे!");
+  }
+  var selectedText = sel.options[sel.selectedIndex].text;
+  if (confirm("'" + selectedText + "' हा पर्याय यादीतून कायमचा काढून टाकायचा का?")) {
+    sel.remove(sel.selectedIndex);
+    saveDropdownListsToDB();
+    if (selectId === 'eraExamMonth') renderMKCLList();
+  }
+}
+
+db.ref('settings/eraLists').on('value', function(snap) {
+  var data = snap.val();
+  if (!data) return;
+  if (data.admList && data.admList.length > 0) {
+    var s1 = document.getElementById('eraAdmMonth');
+    var cur1 = s1.value;
+    s1.innerHTML = data.admList.map(function(v) { return '<option value="' + v + '">' + v + '</option>'; }).join('');
+    if (data.admList.includes(cur1)) s1.value = cur1;
+  }
+  if (data.examList && data.examList.length > 0) {
+    var s2 = document.getElementById('eraExamMonth');
+    var cur2 = s2.value;
+    s2.innerHTML = data.examList.map(function(v) { return '<option value="' + v + '">' + v + '</option>'; }).join('');
+    if (data.examList.includes(cur2)) s2.value = cur2;
+    renderMKCLList();
+  }
+});
+
+
+function copyAllInOneERAGroupList() {
+  var selectedCourse = document.getElementById("mkclCourseFilter").value;
+  var list = mkclImportedStudents.filter(function(s) {
+    return selectedCourse === "all" || s.course === selectedCourse;
+  });
+
+  if (list.length === 0) return alert("यादीत एकही विद्यार्थी नाही.");
+
+  var groupedByMonth = {};
+  list.forEach(function(s) {
+    var mName = s.examMonth || "इतर / बॅच निश्चित नाही";
+    if (!groupedByMonth[mName]) groupedByMonth[mName] = [];
+    groupedByMonth[mName].push(s);
+  });
+
+  var availableMonths = Object.keys(groupedByMonth);
+  var playStoreLink = "https:" + "//play.google." + "com/store/apps/details?id=mkcl.org.mkclLearnerApp";
+  var desktopLink = "https:" + "//mkcledu-my.sharepoint." + "com/personal/mkclsupport_mkcl_org/_layouts/15/guestaccess.aspx?share=IQBQr6MJQBNEQrfiesvft9thAR9X55sa0qz5RAQtTvtyM8A&e=uoPScc";
+
+  var courseTitle = selectedCourse === "all" ? "सर्व कोर्सेस" : selectedCourse;
+  var txt = "🎓 *" + appSettings.centerName + "*\n" +
+            "📋 *All in One - " + courseTitle + " ERA Login ID & Password यादी*\n" +
+            "🗓️ *उपलब्ध परीक्षा महिने (" + availableMonths.length + "):* " + availableMonths.join(", ") + "\n" +
+            "👥 *एकूण विद्यार्थी:* " + list.length + "\n";
+
+  availableMonths.forEach(function(m) {
+    var mStudents = groupedByMonth[m];
+    txt += "\n━━━━━━━━━━━━━━━━━━━━\n" +
+           "📝 *" + m + " (" + mStudents.length + " विद्यार्थी):*\n" +
+           "━━━━━━━━━━━━━━━━━━━━\n";
+    mStudents.forEach(function(s, i) {
+      txt += (i + 1) + ". *" + s.name + "*\n   👤 ID: `" + s.loginId + "` | 🔑 Pass: `" + s.password + "`\n";
+    });
+  });
+
+  txt += "\n📱 *१) मोबाईलवरून शिकण्यासाठी (Play Store वरून MKCL ECHO Learner App डाउनलोड करा):*\n" +
+         playStoreLink + "\n\n" +
+         "💻 *२) डेस्कटॉप आणि लॅपटॉपवर शिकण्यासाठी (खालील लिंकवर क्लिक करून डाउनलोड करा):*\n" +
+         desktopLink + "\n\n" +
+         "💡 *महत्त्वाची सूचना:* दररोज तुमच्या घरच्या कॉम्प्युटर किंवा लॅपटॉपवर या लॉगिन तपशीलांसह लॉगिन करून *MKCL ERA LIVE 2.0* मधून आनंदाने अभ्यास करा, किंवा दररोज नियमितपणे तुमच्या *World Infotech Computer* सेंटरवर येऊन शिका! 🎓✨\n\n" +
+         "⚠️ _हा तुमचा वैयक्तिक लर्निंग कोड (Login ID & Password) आहे. कृपया हा इतर कोणाशीही शेअर करू नका किंवा पाठवू नका._ 🔒\n\n" +
+         "📍 *" + appSettings.centerName + "*\n" +
+         "📞 *Contact: 9850195065 | WhatsApp: 8788042524*";
+
+  navigator.clipboard.writeText(txt).then(function() {
+    alert("उपलब्ध " + availableMonths.length + " महिन्यांची (" + availableMonths.join(", ") + ") एकत्र यादी कॉपी झाली आहे!");
+  });
+}
+
+function exportAllInOneERACSV() {
+  var selectedCourse = document.getElementById("mkclCourseFilter").value;
+  var list = mkclImportedStudents.filter(function(s) {
+    return selectedCourse === "all" || s.course === selectedCourse;
+  });
+
+  if (list.length === 0) return alert("डाउनलोड करण्यासाठी डेटा नाही.");
+
+  var sortedList = list.slice().sort(function(a, b) {
+    return (a.examMonth || "").localeCompare(b.examMonth || "");
+  });
+
+  var csv = "Sr No,Exam Month,Admission Month,Learner Code,Student Name,Course,Login ID,Password,Mobile,Status\n";
+  sortedList.forEach(function(s, i) {
+    csv += (i + 1) + ',"' + (s.examMonth || '') + '","' + (s.admMonth || '') + '","' + s.learnerCode + '","' + s.name + '","' + s.course + '","' + s.loginId + '","' + s.password + '","' + s.mobile + '","' + (s.sent ? "Sent" : "Pending") + '"\n';
+  });
+
+  var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "WorldInfotech_All_In_One_ERA_" + getTodayStr() + ".csv";
+  a.click();
+}
+
+function openCustomMonthSelector() {
+  var selectedCourse = document.getElementById("mkclCourseFilter").value;
+  var list = mkclImportedStudents.filter(function(s) {
+    return selectedCourse === "all" || s.course === selectedCourse;
+  });
+
+  if (list.length === 0) return alert("डेटाबेसमध्ये एकही विद्यार्थी नाही.");
+
+  var counts = {};
+  list.forEach(function(s) {
+    var m = s.examMonth || "इतर";
+    counts[m] = (counts[m] || 0) + 1;
+  });
+
+  var box = document.getElementById("customMonthCheckboxes");
+  box.innerHTML = Object.keys(counts).map(function(m) {
+    return '<label style="background:#fff; padding:6px 12px; border:1px solid #fdba74; border-radius:8px; display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:0;">' +
+      '<input type="checkbox" class="custom-m-chk" value="' + m + '" checked style="width:16px; height:16px;"> ' +
+      '<span><b>' + m + '</b> (' + counts[m] + ')</span>' +
+    '</label>';
+  }).join("");
+
+  document.getElementById("customMonthBox").classList.remove("hidden");
+}
+
+function processCustomMonths(actionType) {
+  var selectedMonths = [];
+  document.querySelectorAll('.custom-m-chk:checked').forEach(function(cb) {
+    selectedMonths.push(cb.value);
+  });
+
+  if (selectedMonths.length === 0) {
+    return alert("कृपया किमान एक महिना निवडा (Tick करा)!");
+  }
+
+  var selectedCourse = document.getElementById("mkclCourseFilter").value;
+  var filteredList = mkclImportedStudents.filter(function(s) {
+    var matchCourse = (selectedCourse === "all" || s.course === selectedCourse);
+    var matchM = selectedMonths.includes(s.examMonth || "इतर");
+    return matchCourse && matchM;
+  });
+
+  if (actionType === 'copy') {
+    var grouped = {};
+    filteredList.forEach(function(s) {
+      var m = s.examMonth || "इतर";
+      if (!grouped[m]) grouped[m] = [];
+      grouped[m].push(s);
+    });
+
+    var playStoreLink = "https:" + "//play.google." + "com/store/apps/details?id=mkcl.org.mkclLearnerApp";
+    var desktopLink = "https:" + "//mkcledu-my.sharepoint." + "com/personal/mkclsupport_mkcl_org/_layouts/15/guestaccess.aspx?share=IQBQr6MJQBNEQrfiesvft9thAR9X55sa0qz5RAQtTvtyM8A&e=uoPScc";
+
+    var txt = "🎓 *" + appSettings.centerName + "*\n" +
+              "📋 *निवडक " + selectedMonths.length + " महिन्यांची ERA यादी (" + filteredList.length + " विद्यार्थी):*\n";
+
+    selectedMonths.forEach(function(m) {
+      if (grouped[m]) {
+        txt += "\n━━━━━━━━━━━━━━━━━━━━\n📝 *" + m + " (" + grouped[m].length + " विद्यार्थी):*\n━━━━━━━━━━━━━━━━━━━━\n";
+        grouped[m].forEach(function(s, i) {
+          txt += (i + 1) + ". *" + s.name + "*\n   👤 ID: `" + s.loginId + "` | 🔑 Pass: `" + s.password + "`\n";
+        });
+      }
+    });
+
+    txt += "\n📱 *१) मोबाईलवरून शिकण्यासाठी (Play Store वरून MKCL ECHO Learner App डाउनलोड करा):*\n" + playStoreLink + "\n\n" +
+           "💻 *२) डेस्कटॉप आणि लॅपटॉपवर शिकण्यासाठी (खालील लिंकवर क्लिक करून डाउनलोड करा):*\n" + desktopLink + "\n\n" +
+           "📍 *" + appSettings.centerName + "* | 📞 *9850195065 / 8788042524*";
+
+    navigator.clipboard.writeText(txt).then(function() {
+      alert("निवडलेल्या " + selectedMonths.length + " महिन्यांची यादी (" + filteredList.length + " विद्यार्थी) कॉपी झाली आहे!");
+    });
+  } else {
+    var sorted = filteredList.slice().sort(function(a, b) {
+      return (a.examMonth || "").localeCompare(b.examMonth || "");
+    });
+    var csv = "Sr No,Exam Month,Admission Month,Learner Code,Student Name,Course,Login ID,Password,Mobile,Status\n";
+    sorted.forEach(function(s, i) {
+      csv += (i + 1) + ',"' + (s.examMonth || '') + '","' + (s.admMonth || '') + '","' + s.learnerCode + '","' + s.name + '","' + s.course + '","' + s.loginId + '","' + s.password + '","' + s.mobile + '","' + (s.sent ? "Sent" : "Pending") + '"\n';
+    });
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "WorldInfotech_Selected_" + selectedMonths.length + "_Months_" + getTodayStr() + ".csv";
+    a.click();
+  }
+}
+// डिजिटल व्हिसिटिंग कार्ड व डायनॅमिक पेमेंट QR अपडेट करणे
+function updateVisitingCardUI() {
+  var upi = (appSettings.upiId || "9850195065").trim();
+  var mapUrl = appSettings.mapLink || "https://google.com";
+  var name = appSettings.centerName || "WORLD INFOTECH COMPUTER EDUCATION";
+
+  if (document.getElementById("vcCenterName")) {
+    document.getElementById("vcCenterName").innerText = name;
+    document.getElementById("vcUpiLabel").innerText = "UPI / No: " + upi;
+
+    // UPI पेमेंट QR Code तयार करणे (UPI ID असल्यास upi://pay वापरतो, अन्यथा नंबर)
+    var qrData = upi.includes("@") 
+      ? "upi://pay?pa=" + encodeURIComponent(upi) + "&pn=" + encodeURIComponent(name) + "&cu=INR"
+      : upi;
+    document.getElementById("vcPaymentQRImg").src = "https://qrserver.com" + encodeURIComponent(qrData);
+
+    var linksHtml = '<a href="' + mapUrl + '" target="_blank" style="color:#2563eb; text-decoration:none; font-weight:600;">🗺️ Google Map लोकेशन</a>';
+    if (appSettings.socialInsta) linksHtml += ' | <a href="' + appSettings.socialInsta + '" target="_blank" style="color:#db2777; text-decoration:none; font-weight:600;">📸 Instagram/FB</a>';
+    if (appSettings.socialYt) linksHtml += ' | <a href="' + appSettings.socialYt + '" target="_blank" style="color:#dc2626; text-decoration:none; font-weight:600;">▶️ YouTube</a>';
+    document.getElementById("vcSocialLinks").innerHTML = linksHtml;
+  }
+}
+
+function shareVisitingCardWA() {
+  var upi = appSettings.upiId || "9850195065";
+  var mapUrl = appSettings.mapLink || "https://google.com";
+  var msg = "🖥️ *" + (appSettings.centerName || "WORLD INFOTECH COMPUTER EDUCATION") + "* 🖥️\n" +
+            "*(Authorized MKCL Center | Center Code: 16210104)*\n\n" +
+            "🎓 *उपलब्ध कोर्सेस:* MS-CIT, KLiC Tally Prime with GST, Advanced Excel, DTP, English Typing, C/C++/Python\n\n" +
+            "📍 *पत्ता:* टि.व्ही. सेंटर चौक, वरद नेत्रालयाच्या वर, टि.व्ही. सेंटर पोलीस चौकीसमोर, हडको, छत्रपती संभाजीनगर - 431003\n" +
+            "🗺️ *Google Map लोकेशन:* " + mapUrl + "\n" +
+            "📞 *संपर्क:* 9850195065 | 💬 *WhatsApp:* 8788042524\n" +
+            "💳 *ऑनलाईन फी पेमेंट (UPI/PhonePe/GPay):* " + upi + "\n";
+  if (appSettings.socialInsta) msg += "📸 *Social Media:* " + appSettings.socialInsta + "\n";
+  if (appSettings.socialYt) msg += "▶️ *YouTube:* " + appSettings.socialYt + "\n";
+
+  window.open("https://wa.me" + encodeURIComponent(msg), "_blank");
+}
+
+function downloadVisitingCardJPG() {
+  var canvas = document.createElement("canvas");
+  canvas.width = 900; canvas.height = 460;
+  var ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 900, 460);
+  ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 880, 440);
+
+  ctx.fillStyle = "#1e3a8a";
+  ctx.fillRect(10, 10, 880, 85);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 28px Arial";
+  ctx.fillText(appSettings.centerName || "WORLD INFOTECH COMPUTER EDUCATION", 35, 62);
+
+  ctx.fillStyle = "#ea580c";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText("Authorized MKCL Center | Center Code: 16210104", 35, 130);
+
+  ctx.fillStyle = "#1e293b";
+  ctx.font = "20px Arial";
+  ctx.fillText("Courses: MS-CIT | KLiC Tally Prime | Adv. Excel | DTP | Programming", 35, 175);
+  ctx.fillText("Address: TV Center Chowk, Above Varad Netralaya, Hudco,", 35, 220);
+  ctx.fillText("Chhatrapati Sambhajinagar - 431003", 35, 250);
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("Call: 9850195065  |  WhatsApp: 8788042524", 35, 305);
+
+  ctx.fillStyle = "#15803d";
+  ctx.font = "bold 20px Arial";
+  ctx.fillText("Fee Payment UPI / No: " + (appSettings.upiId || "9850195065"), 35, 355);
+
+  var a = document.createElement("a");
+  a.href = canvas.toDataURL("image/jpeg", 0.95);
+  a.download = "WorldInfotech_VisitingCard.jpg";
+  a.click();
+}
+
+function printVisitingCardPDF() {
+  var cardHTML = document.getElementById("digitalVisitingCardBox").outerHTML;
+  var win = window.open("", "_blank");
+  win.document.write('<html><head><title>World Infotech Visiting Card</title></head><body style="font-family:sans-serif; padding:30px;">' + cardHTML + '<script>window.print();<\/script></body></html>');
+  win.document.close();
+}
+function toggleReferralInput() {
+  var val = document.getElementById("enqSourceCategory").value;
+  var box = document.getElementById("enqReferralBox");
+  if (box) box.style.display = val.startsWith("Reference") ? "block" : "none";
+}
+
+function renderReferralLeaderboard() {
+  var box = document.getElementById("dashboardReferralList");
+  if (!box || typeof allEnquiries === "undefined") return;
+
+  var refCounts = {};
+  allEnquiries.forEach(function(e) {
+    if (e.referredBy && e.referredBy.trim() !== "") {
+      var rName = e.referredBy.trim();
+      refCounts[rName] = (refCounts[rName] || 0) + 1;
+    }
+  });
+
+  var sortedRefs = Object.keys(refCounts).sort(function(a, b) { return refCounts[b] - refCounts[a]; });
+  if (sortedRefs.length === 0) {
+    box.innerHTML = '<p style="color:#64748b; font-size:0.85rem; margin:0;">अद्याप कोणतीही रेफरल नोंद नाही. नवीन एन्क्वायरी भरताना मित्राचे नाव टाकल्यास येथे यादी दिसेल!</p>';
+    return;
+  }
+
+  box.innerHTML = sortedRefs.slice(0, 6).map(function(name, idx) {
+    var medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : "⭐"));
+    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#fff; border:1px solid #fde68a; border-radius:8px; margin-bottom:6px;">' +
+      '<span>' + medal + ' <b>' + name + '</b></span>' +
+      '<span style="background:#fef3c7; color:#b45309; padding:2px 10px; border-radius:12px; font-size:0.8rem; font-weight:700;">' + refCounts[name] + ' विद्यार्थी आणले</span>' +
+    '</div>';
+  }).join("");
+}
+
+
+// 1. Learner Basic Details Report (.CSV) इम्पोर्ट व Smart Merging
+function importBasicDetailsCSV(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(evt) {
+    var lines = evt.target.result.split(/\r?\n/);
+    var updatedCount = 0, addedCount = 0;
+    var monthsMap = {
+      "Jan": "January", "Feb": "February", "Mar": "March", "Apr": "April",
+      "May": "May", "Jun": "June", "Jul": "July", "Aug": "August",
+      "Sep": "September", "Oct": "October", "Nov": "November", "Dec": "December"
+    };
+
+    for (var i = 1; i < lines.length; i++) {
+      var cols = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(function(c) {
+        return c.replace(/^"|"$/g, '').trim();
+      });
+      if (cols.length < 16) continue;
+
+      var lCode = cols[1];
+      var sName = cols[2];
+      var cName = cols[3];
+      var gender = cols[6] || "";
+      var dob = cols[7] || "";
+      var confDate = cols[8] || "";
+      var mobile = (cols[12] || "").replace(/\D/g, "").slice(-10);
+      var payStatus = cols[15] || "";
+      var instType = cols[16] || "";
+
+      if (!lCode) continue;
+
+      var exactAdmMonth = "";
+      var dMatch = confDate.match(/(\d{2})-([A-Za-z]{3})-(\d{4})/);
+      if (dMatch && monthsMap[dMatch[2]]) {
+        exactAdmMonth = monthsMap[dMatch[2]] + " - " + dMatch[3];
+      }
+
+      var existing = mkclImportedStudents.find(function(x) { return x.learnerCode === lCode; });
+      if (existing) {
+        var updates = { dob: dob, payStatus: payStatus, gender: gender, confDate: confDate, instType: instType };
+        if (exactAdmMonth) updates.admMonth = exactAdmMonth;
+        db.ref('era_credentials/' + existing.dbKey).update(updates);
+        updatedCount++;
+      } else {
+        var isKlic = cName.toLowerCase().includes("klic");
+        db.ref('era_credentials').push({
+          learnerCode: lCode,
+          name: sName,
+          course: cName,
+          gender: gender,
+          loginId: "-",
+          password: "-",
+          mobile: mobile,
+          dob: dob,
+          confDate: confDate,
+          payStatus: payStatus,
+          instType: instType,
+          admMonth: exactAdmMonth || (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : ""),
+          examMonth: isKlic ? "KLiC (No Fixed Exam)" : "",
+          sent: false,
+          uploadDate: getTodayStr()
+        });
+        addedCount++;
+      }
+    }
+    alert("Basic Details रिपोर्ट जुळवला!\n✅ अद्ययावत: " + updatedCount + "\n➕ नवीन: " + addedCount);
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+// 2. स्मार्ट मेसेज पॉपअप उघडणे
+function openSmartMsgModal(dbKey, defaultTpl) {
+  var s = mkclImportedStudents.find(function(x) { return x.dbKey === dbKey; });
+  if (!s) return;
+  document.getElementById("smDbKey").value = dbKey;
+  document.getElementById("smStudentTitle").innerText = "📲 " + s.name + " (" + (s.payStatus || "Status N/A") + ")";
+
+  var sel = document.getElementById("smTemplateSelect");
+  if (defaultTpl) {
+    sel.value = defaultTpl;
+  } else if (s.loginId === "-" || !s.loginId) {
+    sel.value = "welcome";
+  } else if (s.payStatus === "Partial Paid") {
+    sel.value = "fee_absent";
+  } else if (s.payStatus === "Full Paid") {
+    sel.value = "paid_absent";
+  } else {
+    sel.value = "era";
+  }
+
+  loadSmartTemplate();
+  renderReminderHistory(s);
+  openModal("smartMsgModal");
+}
+
+
+// 3. सर्व आदरयुक्त मराठी मेसेजेस तयार करणे
+function loadSmartTemplate() {
+  var dbKey = document.getElementById("smDbKey").value;
+  var tpl = document.getElementById("smTemplateSelect").value;
+  var s = mkclImportedStudents.find(function(x) { return x.dbKey === dbKey; });
+  if (!s) return;
+
+  var g = (s.gender || "").toLowerCase();
+  var titlePrefix = g === "female" ? "Ms. " : (g === "male" ? "Mr. " : "");
+  var fullNameWithTitle = titlePrefix + s.name;
+  var firstName = s.name.split(" ")[0];
+  var isKlic = (s.course || "").toLowerCase().includes("klic");
+  var courseLabel = isKlic ? s.course : "MS-CIT";
+  var upi = appSettings.upiId || "9850195065";
+  var mapUrl = appSettings.mapLink || "https://google.com";
+
+  var admMonth = s.admMonth || (document.getElementById("eraAdmMonth") ? document.getElementById("eraAdmMonth").value : "November - 2026");
+  var examMonth = s.examMonth || (document.getElementById("eraExamMonth") ? document.getElementById("eraExamMonth").value : "February Exam - 2027");
+  var examLine = isKlic
+    ? "📝 *Exam:* ERA पूर्ण केल्यानंतर विद्यार्थ्यांच्या सोयीनुसार — *प्रवेश मिळाल्यापासून ३ महिन्यांच्या आत*\n"
+    : "📝 *Exam:* " + examMonth + "\n";
+
+  var playStoreLink = "https:" + "//play.google." + "com/store/apps/details?id=mkcl.org.mkclLearnerApp";
+  var desktopLink = "https:" + "//mkcledu-my.sharepoint." + "com/personal/mkclsupport_mkcl_org/_layouts/15/guestaccess.aspx?share=IQBQr6MJQBNEQrfiesvft9thAR9X55sa0qz5RAQtTvtyM8A&e=uoPScc";
+
+  var footerMap = "\n*शुभेच्छुक / धन्यवाद!*\n🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन*\n📍 *टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर*\n🗺️ *सेंटर लोकेशन (Google Map):* " + mapUrl + "\n📞 *9850195065 | 💬 WhatsApp: 8788042524*";
+  var msg = "";
+
+  if (tpl === "era") {
+    msg = "🙏\n🖥️ *WORLD INFOTECH COMPUTER EDUCATION* 🖥️\n*(Authorized MKCL Center | Center Code: 16210104)*\n📍 *टि.व्ही. सेंटर चौक, वरद नेत्रालयाच्या वर, हडको, छत्रपती संभाजीनगर*\n🗺️ *सेंटर लोकेशन:* " + mapUrl + "\n📞 *Contact: 9850195065 | WhatsApp: 8788042524*\n\n🙏 *नमस्कार / Greetings!* 🙏\n\nअभिनंदन! आपला प्रवेश यशस्वीरित्या निश्चित झाला आहे. 🎉\n📚 *Course:* " + s.course + "\n📅 *Admission Month:* " + admMonth + "\n" + examLine + "🆔 *Learner Code:* " + s.learnerCode + "\n👤 *Full Name:* *" + fullNameWithTitle + "*\n\n🔐 *MKCL ERA Live 2.0 व MKCL ECHO App Login Details:*\n• *Username:* `" + s.loginId + "`\n• *Password:* `" + s.password + "`\n\n📱 *१) मोबाईलवरून शिकण्यासाठी (MKCL ECHO Learner App):*\n" + playStoreLink + "\n\n💻 *२) डेस्कटॉप आणि लॅपटॉपवर शिकण्यासाठी:*\n" + desktopLink + "\n\n💡 *महत्त्वाची सूचना:* दररोज आपण घरच्या कॉम्प्युटरवर लॉगिन करून *MKCL ERA LIVE 2.0* मधून अभ्यास करावा, किंवा नियमितपणे *World Infotech Computer* सेंटरवर येऊन शिकावे! 🎓✨\n\n⚠️ _हा आपला वैयक्तिक लर्निंग कोड आहे. कृपया इतर कोणाशीही शेअर करू नये._ 🔒" + footerMap;
+  } else if (tpl === "welcome") {
+    msg = "🎉 *World Infotech Computer Education मध्ये आपले हार्दिक स्वागत आहे!* 🎉\n\nनमस्कार *" + fullNameWithTitle + "*,\nआपला *" + s.course + "* कोर्ससाठी प्रवेश (Admission) यशस्वीरित्या कन्फर्म झाला आहे! ✅\nआपले *MKCL ERA Login ID व Password* लवकरच जनरेट होऊन आपल्याला पाठवले जातील. आपली नियमित बॅच वेळ सुरू करण्यासाठी कृपया ऑफिसशी संपर्क साधावा." + footerMap;
+  } else if (tpl === "fee_absent") {
+    msg = "📢 *महत्त्वाची सूचना: " + courseLabel + " कोर्स आणि उर्वरित फी संदर्भात* 📢\n\n*विद्यार्थी आणि पालकांना नमस्कार*\nविद्यार्थ्याचे नाव: *" + fullNameWithTitle + "*\nआपण आपल्या सेंटरमध्ये *" + courseLabel + "* कोर्ससाठी प्रवेश घेतला आहे, परंतु काही कारणास्तव आपले क्लासेस नियमित (Regular) सुरू नाहीत आणि आपली काही फी भरणे बाकी आहे.\n\nआपले शैक्षणिक नुकसान होऊ नये आणि आपण यापूर्वी भरलेली फी वाया जाऊ नये, यासाठी आम्ही आपल्याला एक खास संधी देत आहोत:\n\n✅ *आपली फी सुरक्षित आहे:* आपण यापूर्वी भरलेली कोणतीही फी वाया जाणार नाही. ती आपल्या कोर्ससाठीच ग्राह्य धरली जाईल.\n\n✅ *आपल्या सोयीची वेळ:* कॉलेज, नोकरी किंवा इतर कामांमुळे आपल्याला नियमित येणे शक्य नसेल, तर आपल्या उपलब्ध वेळेनुसार (Flexible Timing) बॅचची वेळ दिली जाईल.\n\n✅ *परीक्षा आणि सर्टिफिकेट:* राहिलेली उर्वरित फी भरून आणि *सर्व ERA सेशन्स पूर्ण करून* आपण लवकरात लवकर अंतिम परीक्षा देऊ शकता व शासकीय मान्यतेचे प्रमाणपत्र मिळवू शकता.\n\n⚠️ *लक्षात ठेवा: कोर्स जास्त दिवस प्रलंबित राहिल्यास MKCL च्या नियमानुसार ॲडमिशन रद्द होऊ शकते आणि भरलेली फी वाया जाऊ शकते.*\nतरी, आजच सेंटरवर येऊन किंवा खालील नंबरवर संपर्क साधून आपली बाकी फी जमा करावी आणि आपल्या सोयीची वेळ निश्चित करून क्लास नियमित सुरू करावा.\n💳 *ऑनलाईन फी पेमेंट (UPI / PhonePe / GPay):* `" + upi + "`" + footerMap;
+  } else if (tpl === "fee_regular") {
+    msg = "*नमस्कार,* 🙏\nविद्यार्थ्याचे नाव: *" + fullNameWithTitle + "*\nआपण आपल्या *World Infotech Computer* सेंटरमध्ये *" + s.course + "* चे क्लासेस नियमितपणे व खूप छान करत आहात, याबद्दल अभिनंदन! 💻✨\n\nही एक सौम्य आठवण (Gentle Reminder) आहे की, आपल्या कोर्सची उर्वरित फी (Installment) जमा करणे बाकी आहे. तरी कृपया आपली बाकी असलेली फी लवकरात लवकर ऑफिसमध्ये किंवा ऑनलाईन जमा करावी, जेणेकरून आपले पुढील ERA सेशन्स आणि अंतिम परीक्षेची प्रक्रिया विनाअडथळा पूर्ण होईल.\n💳 *ऑनलाईन फी पेमेंट (UPI / PhonePe / GPay):* `" + upi + "`" + footerMap;
+  } else if (tpl === "paid_absent") {
+    msg = "*नमस्कार,* 🙏\nविद्यार्थ्याचे नाव: *" + fullNameWithTitle + "*\nआपण गेल्या काही दिवसांपासून कंप्यूटर क्लासला नियमित येत नाही. *कंप्यूटर प्रशिक्षणामध्ये रोजच्या प्रॅक्टिकलचा सराव अत्यंत आवश्यक असतो,* अन्यथा कोर्स अपूर्ण राहतो व फायनल परीक्षेत अडचण येते. कृपया उद्यापासून आपल्या बॅचच्या वेळेवर नियमित क्लासला यावे, ही विनंती. काही अडचण असल्यास खालील नंबरवर संपर्क साधावा." + footerMap;
+  } else if (tpl === "parent_prog") {
+    msg = "👨‍👩‍👧 *पालक व विद्यार्थी प्रगती अहवाल* 👨‍👩‍👧\n\nनमस्कार,\nविद्यार्थ्याचे नाव: *" + fullNameWithTitle + "*\nआपल्या पाल्याने *World Infotech Computer Education* मध्ये *" + s.course + "* चे सेशन्स यशस्वीरित्या पूर्ण केले असून त्यांचा प्रॅक्टिकल सराव उत्तम सुरू आहे. असेच नियमित उपस्थित राहिल्यास अंतिम परीक्षेत नक्कीच उत्तम यश मिळेल! 💻🎓" + footerMap;
+  } else if (tpl === "next_course") {
+    msg = "🎓 *पुढील करिअर कोर्ससाठी खास ऑफर!* 🎓\n\nनमस्कार *" + fullNameWithTitle + "*,\nअभिनंदन! आपण संगणक प्रशिक्षण यशस्वीरित्या पूर्ण केले आहे. आता पुढील करिअर आणि नोकरीच्या उत्तम संधींसाठी *KLiC Tally Prime with GST* किंवा *KLiC Advanced Excel* कोर्ससाठी आपल्या सेंटरच्या माजी विद्यार्थ्यांना खास सवलत उपलब्ध आहे. अधिक माहितीसाठी आजच संपर्क साधावा!" + footerMap;
+  } else if (tpl === "bday_1") {
+    msg = "🎂🎉 *वाढदिवसाच्या हार्दिक शुभेच्छा, " + firstName + "!* 🎉🎂\n\nप्रिय *" + fullNameWithTitle + "*,\nआपणास वाढदिवसाच्या मनःपूर्वक आणि उदंड शुभेच्छा! आजचा हा खास दिवस आपल्या आयुष्यात सुख, समृद्धी, उत्तम आरोग्य आणि भरघोस यश घेऊन येवो, हीच सदिच्छा! 💐✨" + footerMap;
+  } else if (tpl === "bday_2") {
+    msg = "🌟🚀 *Happy Birthday & Best Wishes, " + firstName + "!* 🚀🌟\n\nप्रिय *" + fullNameWithTitle + "*,\nवाढदिवसाच्या खूप खूप शुभेच्छा! नवीन तंत्रज्ञान आणि संगणक ज्ञानाच्या जोरावर आपण आपल्या करिअरमध्ये उंच भरारी घ्यावी आणि आपली सर्व स्वप्ने पूर्ण व्हावीत, हीच आमच्या संपूर्ण परिवाराकडून शुभेच्छा! 🎓💻✨" + footerMap;
+  } else if (tpl === "bday_3") {
+    msg = "🎈🎂 *Happy Birthday, " + fullNameWithTitle + "!* 🎂🎈\n\nWishing you a fantastic birthday filled with joy, good health, and great success in your studies and future career! Keep learning and shining! ✨🎓" + footerMap;
+  }
+
+  document.getElementById("smMessageBox").value = msg;
+}
+// 4. WhatsApp फॉरमॅटिंग टूलबार (Bold, Italic, Underline, Strikethrough)
+function applyWaFormat(symbol) {
+  var ta = document.getElementById("smMessageBox");
+  var start = ta.selectionStart;
+  var end = ta.selectionEnd;
+  var selText = ta.value.substring(start, end);
+  if (!selText) return alert("फॉरमॅट लावण्यासाठी आधी मेसेजमधील काही शब्द सिलेक्ट करा!");
+
+  var formatted = (symbol === "u")
+    ? selText.split('').map(function(ch) { return ch + '\u0332'; }).join('')
+    : symbol + selText + symbol;
+
+  ta.value = ta.value.substring(0, start) + formatted + ta.value.substring(end);
+  ta.focus();
+}
+
+// 5. WhatsApp वर पाठवणे आणि प्रत्येक वेळेची नोंद सेव्ह करणे
+function sendAndLogSmartMessage() {
+  var dbKey = document.getElementById("smDbKey").value;
+  var s = mkclImportedStudents.find(function(x) { return x.dbKey === dbKey; });
+  if (!s || !s.mobile) return alert("मोबाईल नंबर उपलब्ध नाही!");
+
+  var finalMsg = document.getElementById("smMessageBox").value;
+  var sel = document.getElementById("smTemplateSelect");
+  var tplLabel = sel.options[sel.selectedIndex].text;
+  var tplVal = sel.value;
+
+  var nowStr = new Date().toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+  var totalLogs = s.reminderLogs ? Object.keys(s.reminderLogs).length + 1 : 1;
+
+  var updates = {};
+  if (tplVal === "era") updates.sent = true;
+  updates.lastReminder = totalLogs + " वेळा | शेवटचा: " + nowStr;
+
+  db.ref('era_credentials/' + dbKey).update(updates);
+  db.ref('era_credentials/' + dbKey + '/reminderLogs').push({ time: nowStr, type: tplLabel });
+
+  window.open("https://wa.me" + s.mobile + "?text=" + encodeURIComponent(finalMsg), "_blank");
+  closeModal("smartMsgModal");
+}
+
+function renderReminderHistory(s) {
+  var box = document.getElementById("smHistoryList");
+  if (!s.reminderLogs) {
+    box.innerHTML = '<span style="color:#64748b;">अद्याप कोणताही रिमाइंडर पाठवलेला नाही.</span>';
+    return;
+  }
+  var logs = Object.values(s.reminderLogs).reverse();
+  box.innerHTML = logs.map(function(l) {
+    return '<div style="padding:4px 8px; background:#f8fafc; border-left:3px solid #2563eb; margin-bottom:4px;">' +
+           '🕒 <b>' + l.time + '</b> — ' + l.type + '</div>';
+  }).join("");
+}
+
+// 6. डॅशबोर्डवर आजचे व पुढील ७ दिवसांचे वाढदिवस + ३० दिवसांचा हप्ता अलर्ट
+function renderBirthdaysAndInstallments() {
+  var bBox = document.getElementById("dashboardBirthdayList");
+  var iBox = document.getElementById("dashboardInstallmentList");
+  if (!bBox || !iBox || typeof mkclImportedStudents === "undefined") return;
+
+  var now = new Date();
+  var upcomingDays = [];
+  for (var d = 0; d <= 7; d++) {
+    var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
+    var suffix = "-" + String(dt.getMonth() + 1).padStart(2, '0') + "-" + String(dt.getDate()).padStart(2, '0');
+    upcomingDays.push({
+      suffix: suffix,
+      isToday: d === 0,
+      label: d === 0 ? "🎉 आज!" : dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+    });
+  }
+
+  var bList = [];
+  mkclImportedStudents.forEach(function(s) {
+    if (!s.dob) return;
+    var matchDay = upcomingDays.find(function(u) { return s.dob.endsWith(u.suffix); });
+    if (matchDay) bList.push({ student: s, dayInfo: matchDay });
+  });
+
+  if (bList.length === 0) {
+    bBox.innerHTML = '<p style="color:#64748b; font-size:0.84rem; margin:0;">🎈 आज किंवा पुढील ७ दिवसांत कोणाचाही वाढदिवस नाही.</p>';
+  } else {
+    bBox.innerHTML = bList.map(function(item) {
+      var s = item.student;
+      return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:#fff; border:1px solid #fbcfe8; border-radius:8px; margin-bottom:6px; font-size:0.83rem;">' +
+        '<label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">' +
+          '<input type="checkbox" class="bday-chk" value="' + s.dbKey + '" ' + (item.dayInfo.isToday ? 'checked' : '') + '> ' +
+          '<span><b>' + s.name + '</b> (' + item.dayInfo.label + ')</span>' +
+        '</label>' +
+        '<button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:0.75rem;" onclick="openSmartMsgModal(\'' + s.dbKey + '\', \'bday_1\')">🎂 एडिट व पाठवा</button>' +
+      '</div>';
+    }).join("");
+  }
+
+  var dueList = mkclImportedStudents.filter(function(s) {
+    if (s.payStatus !== "Partial Paid" || !s.confDate) return false;
+    var parsed = Date.parse(s.confDate.split(" ")[0]);
+    if (isNaN(parsed)) return false;
+    var diffDays = Math.floor((now - new Date(parsed)) / (1000 * 60 * 60 * 24));
+    return diffDays >= 28;
+  });
+
+  if (dueList.length === 0) {
+    iBox.innerHTML = '<p style="color:#64748b; font-size:0.84rem; margin:0;">✅ सध्या ३० दिवस पूर्ण झालेला कोणताही हप्ता बाकी नाही.</p>';
+  } else {
+    iBox.innerHTML = dueList.slice(0, 6).map(function(s) {
+      return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:#fff; border:1px solid #fecaca; border-radius:8px; margin-bottom:6px; font-size:0.83rem;">' +
+        '<span>🟠 <b>' + s.name + '</b> (' + (s.admMonth || '') + ')</span>' +
+        '<button type="button" class="btn btn-orange" style="padding:3px 8px; font-size:0.75rem;" onclick="openSmartMsgModal(\'' + s.dbKey + '\', \'fee_regular\')">💰 हप्ता आठवण</button>' +
+      '</div>';
+    }).join("");
+  }
+}
+
+function sendSelectedBirthdaysQueue() {
+  var checked = Array.from(document.querySelectorAll('.bday-chk:checked')).map(function(cb) { return cb.value; });
+  if (checked.length === 0) return alert("कृपया वाढदिवस यादीतून किमान एक नाव निवडा (Tick करा)!");
+
+  var mapUrl = appSettings.mapLink || "https://google.com";
+  checked.forEach(function(dbKey, idx) {
+    var s = mkclImportedStudents.find(function(x) { return x.dbKey === dbKey; });
+    if (s && s.mobile) {
+      var firstName = s.name.split(" ")[0];
+      var msg = "🎂🎉 *वाढदिवसाच्या हार्दिक शुभेच्छा, " + firstName + "!* 🎉🎂\n\n" +
+                "प्रिय *" + s.name + "*,\n" +
+                "आपणास वाढदिवसाच्या मनःपूर्वक आणि उदंड शुभेच्छा! आजचा हा खास दिवस आपल्या आयुष्यात सुख, समृद्धी, उत्तम आरोग्य आणि भरघोस यश घेऊन येवो, हीच सदिच्छा! 💐✨\n\n" +
+                "*शुभेच्छुक:*\n🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन*\n" +
+                "📍 *टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर*\n" +
+                "🗺️ *सेंटर लोकेशन:* " + mapUrl + "\n" +
+                "📞 *9850195065 | 8788042524*";
+      setTimeout(function() {
+        window.open("https://wa.me" + s.mobile + "?text=" + encodeURIComponent(msg), "_blank");
+      }, idx * 1200);
+    }
+  });
+}
+
+// 1. लॅब बॅच व PC सीट मॅनेजमेंट
+function openAssignBatchModal() {
+  var stSel = document.getElementById("abStudentSelect");
+  var pcSel = document.getElementById("abPcSelect");
+  if (!stSel || !pcSel) return;
+
+  stSel.innerHTML = mkclImportedStudents.map(function(s) {
+    return '<option value="' + s.dbKey + '">' + s.name + ' (' + (s.batchTime || 'बॅच नाही') + ')</option>';
+  }).join("");
+
+  var totalPcs = appSettings.totalPCs || 15;
+  var pcHtml = '<option value="">-- PC निवडा --</option>';
+  for (var i = 1; i <= totalPcs; i++) {
+    var pcLabel = "PC-" + String(i).padStart(2, '0');
+    pcHtml += '<option value="' + pcLabel + '">' + pcLabel + '</option>';
+  }
+  pcSel.innerHTML = pcHtml;
+  document.getElementById("abBatchTime").value = document.getElementById("batchTimeSelect").value;
+  openModal("assignBatchModal");
+}
+
+function saveStudentBatchAssignment() {
+  var dbKey = document.getElementById("abStudentSelect").value;
+  var newBatch = document.getElementById("abBatchTime").value;
+  var newPc = document.getElementById("abPcSelect").value;
+  var s = mkclImportedStudents.find(function(x) { return x.dbKey === dbKey; });
+  if (!s) return;
+
+  var changeCount = s.batchChangeCount || 0;
+  var historyStr = s.batchHistory || "";
+  var today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  if (s.batchTime && s.batchTime !== newBatch) {
+    changeCount++;
+    historyStr = (historyStr ? historyStr + " | " : "") + s.batchTime + " ➔ " + newBatch + " (" + today + ")";
+  } else if (!s.batchTime) {
+    historyStr = "प्रथम बॅच: " + newBatch + " (" + today + ")";
+  }
+
+  db.ref('era_credentials/' + dbKey).update({
+    batchTime: newBatch,
+    pcNumber: newPc,
+    batchChangeCount: changeCount,
+    batchHistory: historyStr
+  });
+
+  closeModal("assignBatchModal");
+  renderLabBatchView();
+}
+
+function renderLabBatchView() {
+  var box = document.getElementById("labBatchStudentList");
+  var badge = document.getElementById("labPcCountBadge");
+  if (!box || typeof mkclImportedStudents === "undefined") return;
+
+  var totalPcs = appSettings.totalPCs || 15;
+  var selBatch = document.getElementById("batchTimeSelect").value;
+  var batchStudents = mkclImportedStudents.filter(function(s) { return s.batchTime === selBatch; });
+
+  if (badge) badge.innerText = "एकूण PCs: " + totalPcs + " | या बॅचमध्ये: " + batchStudents.length;
+
+  if (batchStudents.length === 0) {
+    box.innerHTML = '<p style="color:#64748b; font-size:0.85rem;">या बॅचमध्ये अद्याप कोणीही विद्यार्थी जोडलेला नाही.</p>';
+    return;
+  }
+
+  box.innerHTML = batchStudents.map(function(s) {
+    var changeBadge = (s.batchChangeCount && s.batchChangeCount > 0)
+      ? '<div style="font-size:0.75rem; color:#b45309;">🔄 बॅच बदल: <b>' + s.batchChangeCount + ' वेळा</b> (' + (s.batchHistory || '') + ')</div>'
+      : '';
+    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px;">' +
+      '<label style="display:flex; align-items:flex-start; gap:8px; margin:0; cursor:pointer; flex:1;">' +
+        '<input type="checkbox" class="absent-chk" value="' + s.dbKey + '" style="margin-top:4px;">' +
+        '<div>' +
+          '<b>' + s.name + '</b> ' + (s.pcNumber ? '<span style="background:#dbeafe; color:#1e40af; padding:1px 6px; border-radius:6px; font-size:0.74rem; font-weight:700;">' + s.pcNumber + '</span>' : '') +
+          '<div style="font-size:0.78rem; color:#475569;">📚 ' + s.course + ' | 💳 ' + (s.payStatus || '-') + '</div>' +
+          changeBadge +
+        '</div>' +
+      '</label>' +
+    '</div>';
+  }).join("");
+}
+
+function sendAbsentBatchReminders() {
+  var absentKeys = Array.from(document.querySelectorAll('.absent-chk:checked')).map(function(cb) { return cb.value; });
+  if (absentKeys.length === 0) return alert("कृपया आज गैरहजर असलेल्या विद्यार्थ्यांसमोर टिक (☑️) करा!");
+
+  absentKeys.forEach(function(dbKey, idx) {
+    setTimeout(function() {
+      openSmartMsgModal(dbKey);
+    }, idx * 800);
+  });
+}
+
+// 2. परीक्षा हॉल तिकीट PDF Splitter (१०, २५ किंवा कितीही पानांची PDF आपोआप एकेका पानाची करणे)
+window.splitHallTicketStore = [];
+
+async function splitHallTicketPDF(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var statusEl = document.getElementById("pdfSplitStatus");
+  var listBox = document.getElementById("splitHallTicketsList");
+  statusEl.innerText = "⏳ PDF पाने वाचली जात आहेत, कृपया थांबा...";
+  listBox.innerHTML = "";
+  window.splitHallTicketStore = [];
+
+  try {
+    var arrayBuffer = await file.arrayBuffer();
+    var pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+    var totalPages = pdfDoc.getPageCount();
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cloudflare.com";
+    var loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+    var pdfReader = await loadingTask.promise;
+
+    for (var p = 0; p < totalPages; p++) {
+      var page = await pdfReader.getPage(p + 1);
+      var textContent = await page.getTextContent();
+      var pageText = textContent.items.map(function(it) { return it.str; }).join(" ");
+
+      // त्या पानावरील Learner Code किंवा नाव शोधणे
+      var codeMatch = pageText.match(/(MH\d{8,12})/i);
+      var lCode = codeMatch ? codeMatch[1].toUpperCase() : "";
+      var matchedStudent = mkclImportedStudents.find(function(s) {
+        return (lCode && s.learnerCode === lCode) || (s.name && pageText.toLowerCase().includes(s.name.toLowerCase()));
+      });
+
+      var studentName = matchedStudent ? matchedStudent.name : (lCode || "Student_Page_" + (p + 1));
+      var mobile = matchedStudent ? matchedStudent.mobile : "";
+
+      // स्वतंत्र १ पानाची नवीन PDF तयार करणे
+      var singlePdf = await PDFLib.PDFDocument.create();
+      var copiedPages = await singlePdf.copyPages(pdfDoc, [p]);
+      singlePdf.addPage(copiedPages[0]);
+      var singleBytes = await singlePdf.save();
+      var blob = new Blob([singleBytes], { type: "application/pdf" });
+      var blobUrl = URL.createObjectURL(blob);
+      var cleanFileName = studentName.replace(/[^a-zA-Z0-9]/g, "_") + "_HallTicket.pdf";
+
+      window.splitHallTicketStore.push({
+        name: studentName,
+        mobile: mobile,
+        blobUrl: blobUrl,
+        fileName: cleanFileName
+      });
+    }
+
+    statusEl.innerText = "✅ एकूण " + totalPages + " स्वतंत्र हॉल तिकीट PDF तयार झाल्या!";
+    renderSplitHallTickets();
+  } catch (err) {
+    statusEl.innerText = "❌ PDF वाचताना त्रुटी आली: " + err.message;
+  }
+  e.target.value = "";
+}
+
+function renderSplitHallTickets() {
+  var listBox = document.getElementById("splitHallTicketsList");
+  listBox.innerHTML = window.splitHallTicketStore.map(function(item, idx) {
+    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:6px; flex-wrap:wrap; gap:6px;">' +
+      '<div><b>' + (idx + 1) + '. ' + item.name + '</b>' + (item.mobile ? ' <span style="font-size:0.78rem; color:#15803d;">(📞 ' + item.mobile + ')</span>' : '') + '</div>' +
+      '<div style="display:flex; gap:6px;">' +
+        '<a href="' + item.blobUrl + '" download="' + item.fileName + '" class="btn btn-primary" style="padding:4px 10px; font-size:0.78rem; text-decoration:none;">📥 PDF डाउनलोड</a>' +
+        '<button type="button" class="btn btn-success" style="padding:4px 10px; font-size:0.78rem;" onclick="sendHallTicketWA(' + idx + ')">📲 WhatsApp सूचना</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function sendHallTicketWA(idx) {
+  var item = window.splitHallTicketStore[idx];
+  if (!item) return;
+  if (!item.mobile) return alert("या विद्यार्थ्याचा मोबाईल नंबर यादीत सापडला नाही—आधी PDF डाउनलोड करून स्वतः पाठवा.");
+
+  var msg = "🎫 *अंतिम परीक्षा हॉल तिकीट (Hall Ticket) व महत्त्वाच्या सूचना* 🎫\n\n" +
+            "नमस्कार *" + item.name + "*,\n" +
+            "आपल्या अंतिम परीक्षेचे **हॉल तिकीट (Hall Ticket)** तयार झाले आहे! ✅\n\n" +
+            "📌 *परीक्षेसाठी आवश्यक सूचना:*\n" +
+            "१) परीक्षेच्या दिवशी सोबत **हॉल तिकीटची प्रिंट** आणि **मूळ आधार कार्ड (Original Aadhaar Card)** आणणे अनिवार्य आहे.\n" +
+            "२) परीक्षेच्या वेळेपूर्वी किमान **३० मिनिटे आधी** परीक्षा केंद्रावर उपस्थित राहावे.\n" +
+            "३) सर्व सराव व ERA सेशन्स पूर्ण असल्याची खात्री करावी.\n\n" +
+            "👍 *परीक्षेसाठी हार्दिक शुभेच्छा (Best of Luck!)* 👍\n" +
+            "🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन*\n" +
+            "📞 *9850195065 | 💬 WhatsApp: 8788042524*";
+
+  // आधी PDF डाउनलोड होईल आणि लगेच WhatsApp उघडेल जेणेकरून फाईल अटॅच करता येईल
+  var a = document.createElement("a");
+  a.href = item.blobUrl;
+  a.download = item.fileName;
+  a.click();
+
+  setTimeout(function() {
+    window.open("https://wa.me" + item.mobile + "?text=" + encodeURIComponent(msg), "_blank");
+  }, 600);
+}
+
+
+// 1. ALC पोस्टर व व्हिडिओ ब्रँडिंग स्टुडिओ (Live Colors, Font Size & Copy Caption)
+window.loadedBrandImg = null;
+
+function loadBrandingImage(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(evt) {
+    var img = new Image();
+    img.onload = function() {
+      window.loadedBrandImg = img;
+      document.getElementById("brandingEmptyHint").style.display = "none";
+      document.getElementById("brandingVideoContainer").style.display = "none";
+      document.getElementById("brandingCanvas").style.display = "inline-block";
+      redrawBrandingCanvas();
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function redrawBrandingCanvas() {
+  var canvas = document.getElementById("brandingCanvas");
+  var bgColor = document.getElementById("brandBgColor").value;
+  var txtColor = document.getElementById("brandTextColor").value;
+  var fontSize = parseInt(document.getElementById("brandFontSize").value) || 22;
+  var cName = appSettings.centerName || "WORLD INFOTECH COMPUTER EDUCATION";
+  var cAddr = "TV Center Chowk, Hudco, Chhatrapati Sambhajinagar | Call: 9850195065 | WA: 8788042524";
+
+  // व्हिडिओ पट्टी असल्यास तिचाही रंग अपडेट करणे
+  var vidBanner = document.getElementById("videoOverlayBanner");
+  if (vidBanner) {
+    vidBanner.style.background = bgColor;
+    vidBanner.style.color = txtColor;
+    vidBanner.style.fontSize = (fontSize * 0.65) + "px";
+    vidBanner.innerText = cName + " — " + cAddr;
+  }
+
+  if (!window.loadedBrandImg || !canvas) return;
+  var img = window.loadedBrandImg;
+  var footerHeight = 110;
+  canvas.width = img.width;
+  canvas.height = img.height + footerHeight;
+
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+
+  // खाली ब्रँडिंग पट्टी काढणे
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, img.height, canvas.width, footerHeight);
+
+  var scale = Math.max(1, canvas.width / 800);
+  ctx.fillStyle = txtColor;
+  ctx.textAlign = "center";
+  ctx.font = "bold " + Math.round(fontSize * scale) + "px Arial";
+  ctx.fillText(cName, canvas.width / 2, img.height + Math.round(45 * scale));
+
+  ctx.font = Math.round((fontSize * 0.65) * scale) + "px Arial";
+  ctx.fillText(cAddr, canvas.width / 2, img.height + Math.round(85 * scale));
+}
+
+function loadBrandingVideo(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var url = URL.createObjectURL(file);
+  document.getElementById("brandingEmptyHint").style.display = "none";
+  document.getElementById("brandingCanvas").style.display = "none";
+  document.getElementById("brandingVideoContainer").style.display = "block";
+  document.getElementById("brandingVideoPlayer").src = url;
+  redrawBrandingCanvas();
+}
+
+function downloadBrandedPoster() {
+  var canvas = document.getElementById("brandingCanvas");
+  if (!window.loadedBrandImg) return alert("कृपया आधी MKCL पोस्टर इमेज निवडा!");
+  var a = document.createElement("a");
+  a.href = canvas.toDataURL("image/jpeg", 0.95);
+  a.download = "WorldInfotech_Branded_Poster.jpg";
+  a.click();
+}
+
+function copyBrandingCaption() {
+  var cap = document.getElementById("brandingCaptionBox").value.trim();
+  if (!cap) return alert("कृपया आधी कॅप्शन बॉक्समध्ये मजकूर लिहा!");
+  navigator.clipboard.writeText(cap).then(function() {
+    alert("कॅप्शन कॉपी झाले आहे! आता WhatsApp वर पेस्ट करू शकता.");
+  });
+}
+
+function shareBrandingWhatsApp() {
+  var cap = document.getElementById("brandingCaptionBox").value.trim() ||
+    ("🖥️ *" + (appSettings.centerName || "WORLD INFOTECH COMPUTER EDUCATION") + "*\n📍 टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर\n📞 संपर्क: 9850195065 | WhatsApp: 8788042524");
+  window.open("https://wa.me" + encodeURIComponent(cap), "_blank");
+}
+// 2. 🏆 टॉपर व पास विद्यार्थी अभिनंदन पोस्टर जनरेटर
+window.topperPhotoImg = null;
+
+function loadTopperPhoto(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(evt) {
+    var img = new Image();
+    img.onload = function() {
+      window.topperPhotoImg = img;
+      drawTopperPoster();
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function drawTopperPoster() {
+  var canvas = document.getElementById("topperCanvas");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var stName = document.getElementById("topperName").value.trim() || "विद्यार्थ्याचे नाव";
+  var stScore = document.getElementById("topperScore").value.trim() || "MS-CIT — 95%";
+  var cName = appSettings.centerName || "WORLD INFOTECH COMPUTER EDUCATION";
+
+  // आकर्षक निळा व सोनेरी बॅकग्राउंड
+  var grad = ctx.createLinearGradient(0, 0, 600, 600);
+  grad.addColorStop(0, "#1e3a8a");
+  grad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 600, 600);
+
+  // सोनेरी बॉर्डर
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 12;
+  ctx.strokeRect(12, 12, 576, 576);
+
+  // वरचे शीर्षक
+  ctx.fillStyle = "#fbbf24";
+  ctx.textAlign = "center";
+  ctx.font = "bold 32px Arial";
+  ctx.fillText("🏆 हार्दिक अभिनंदन! 🏆", 300, 75);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "18px Arial";
+  ctx.fillText("अंतिम परीक्षेत उज्ज्वल यश संपादन केल्याबद्दल कौतुक!", 300, 110);
+
+  // विद्यार्थ्याचा गोल फोटो किंवा आयकॉन
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(300, 235, 95, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#f59e0b";
+  ctx.stroke();
+  ctx.clip();
+
+  if (window.topperPhotoImg) {
+    ctx.drawImage(window.topperPhotoImg, 205, 140, 190, 190);
+  } else {
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(205, 140, 190, 190);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 70px Arial";
+    ctx.fillText("🎓", 300, 260);
+  }
+  ctx.restore();
+
+  // विद्यार्थ्याचे नाव व गुण
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 28px Arial";
+  ctx.fillText(stName, 300, 385);
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(110, 405, 380, 52);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 24px Arial";
+  ctx.fillText(stScore, 300, 440);
+
+  // खालची सेंटर ब्रँडिंग पट्टी
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 19px Arial";
+  ctx.fillText(cName, 300, 510);
+
+  ctx.fillStyle = "#93c5fd";
+  ctx.font = "15px Arial";
+  ctx.fillText("📍 TV Center Chowk, Chhatrapati Sambhajinagar | 📞 9850195065", 300, 545);
+}
+
+function downloadTopperPoster() {
+  drawTopperPoster();
+  var canvas = document.getElementById("topperCanvas");
+  var a = document.createElement("a");
+  a.href = canvas.toDataURL("image/jpeg", 0.95);
+  a.download = "WorldInfotech_Topper_Poster.jpg";
+  a.click();
+}
+
+function shareTopperWhatsApp() {
+  var stName = document.getElementById("topperName").value.trim() || "आमचा विद्यार्थी";
+  var stScore = document.getElementById("topperScore").value.trim() || "उत्तम गुण";
+  var msg = "🏆🎉 *हार्दिक अभिनंदन!* 🎉🏆\n\n" +
+            "आमच्या *World Infotech Computer Education* सेंटरचा विद्यार्थी *" + stName + "* याने *" + stScore + "* गुण मिळवून उज्ज्वल यश संपादन केले आहे! 🎓✨\n\n" +
+            "पुढील वाटचालीस हार्दिक शुभेच्छा!\n" +
+            "🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन*\n" +
+            "📍 *टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर*\n" +
+            "📞 *9850195065 | 💬 WhatsApp: 8788042524*";
+  downloadTopperPoster();
+  setTimeout(function() {
+    window.open("https://wa.me" + encodeURIComponent(msg), "_blank");
+  }, 500);
+}
+
+// 1. कोर्सनिहाय नोट्स सेव्ह करणे व विद्यार्थ्यांचे प्रश्न हाताळणे
+function copyStudentPortalLink() {
+  var baseUrl = window.location.href.split('?')[0];
+  var portalUrl = baseUrl + "?portal=student";
+  navigator.clipboard.writeText(portalUrl).then(function() {
+    alert("Student Notes & Mock Exam Portal लिंक कॉपी झाली आहे:\n" + portalUrl);
+  });
+}
+
+function saveCourseNote() {
+  var course = document.getElementById("noteCourseSelect").value;
+  var title = document.getElementById("noteTitleInput").value.trim();
+  var content = document.getElementById("noteContentInput").value.trim();
+  var pdfLink = document.getElementById("notePdfLinkInput").value.trim();
+  var imgFile = document.getElementById("noteImageInput").files[0];
+
+  if (!title || (!content && !pdfLink && !imgFile)) {
+    return alert("कृपया नोट्सचे शीर्षक आणि मजकूर किंवा इमेज/PDF लिंक द्या!");
+  }
+
+  var pushNote = function(imgDataUrl) {
+    db.ref('study_notes').push({
+      course: course,
+      title: title,
+      content: content,
+      pdfLink: pdfLink,
+      imageData: imgDataUrl || "",
+      date: new Date().toLocaleDateString('en-IN')
+    }).then(function() {
+      alert("✅ नोट्स यशस्वीरित्या सेव्ह झाल्या आणि संबंधित विद्यार्थ्यांसाठी उपलब्ध झाल्या!");
+      document.getElementById("noteTitleInput").value = "";
+      document.getElementById("noteContentInput").value = "";
+      document.getElementById("notePdfLinkInput").value = "";
+      document.getElementById("noteImageInput").value = "";
+    });
+  };
+
+  if (imgFile) {
+    var reader = new FileReader();
+    reader.onload = function(evt) { pushNote(evt.target.result); };
+    reader.readAsDataURL(imgFile);
+  } else {
+    pushNote("");
+  }
+}
+
+// विद्यार्थ्यांचे प्रश्न (Doubts) ऐकणे व उत्तर देणे
+db.ref('student_doubts').on('value', function(snap) {
+  var box = document.getElementById("adminDoubtsList");
+  if (!box) return;
+  var data = snap.val();
+  if (!data) {
+    box.innerHTML = '<p style="color:#64748b; font-size:0.82rem;">सध्या कोणाचाही प्रश्न प्रलंबित नाही.</p>';
+    return;
+  }
+  box.innerHTML = Object.keys(data).reverse().map(function(k) {
+    var d = data[k];
+    return '<div style="padding:8px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; margin-bottom:6px; font-size:0.82rem;">' +
+      '<div><b>' + d.studentName + '</b> (' + d.course + ') — <span style="color:#64748b;">' + d.time + '</span></div>' +
+      '<div style="margin:4px 0; color:#1e293b;">❓ <b>प्रश्न:</b> ' + d.question + '</div>' +
+      (d.answer ? '<div style="color:#15803d;">✅ <b>तुमचे उत्तर:</b> ' + d.answer + '</div>' : '') +
+      '<div style="display:flex; gap:6px; margin-top:4px;">' +
+        '<input type="text" id="ans_' + k + '" placeholder="येथे उत्तर टाईप करा..." style="padding:4px 8px; font-size:0.8rem;">' +
+        '<button type="button" class="btn btn-success" style="padding:4px 10px; font-size:0.78rem;" onclick="replyStudentDoubt(\'' + k + '\')">उत्तर पाठवा</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+});
+
+function replyStudentDoubt(key) {
+  var ans = document.getElementById("ans_" + key).value.trim();
+  if (!ans) return alert("कृपया आधी उत्तर टाईप करा!");
+  db.ref('student_doubts/' + key).update({ answer: ans, answeredAt: new Date().toLocaleDateString('en-IN') });
+}
+// 2. सराव परीक्षा Excel टेम्पलेट डाउनलोड व प्रश्न बँक अपलोड
+function downloadExamExcelTemplate() {
+  var csvContent = "Course,Session_Or_Chapter,Question,Option_A,Option_B,Option_C,Option_D,Correct_Answer\n" +
+    "MS-CIT,Session 1,संगणकाचा मुख्य मेंदू (Brain of Computer) कशाला म्हणतात?,Monitor,CPU,Keyboard,Mouse,B\n" +
+    "MS-CIT,Session 2,MS Word मध्ये फाईल सेव्ह करण्यासाठी कोणती शॉर्टकट की वापरतात?,Ctrl + P,Ctrl + O,Ctrl + S,Ctrl + N,C\n" +
+    "KLiC Tally Prime with GST,GST Basics,GST चे पूर्ण रूप काय आहे?,Goods and Sales Tax,Goods and Services Tax,General Service Tax,Government Sales Tax,B\n";
+
+  var blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "WorldInfotech_MockExam_Template.csv";
+  a.click();
+}
+
+function importExamQuestionsCSV(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(evt) {
+    var lines = evt.target.result.split(/\r?\n/);
+    var added = 0;
+    for (var i = 1; i < lines.length; i++) {
+      var cols = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
+      if (cols.length < 8 || !cols[2]) continue;
+      db.ref('mock_questions').push({
+        course: cols[0] || "MS-CIT",
+        session: cols[1] || "General",
+        question: cols[2],
+        optA: cols[3],
+        optB: cols[4],
+        optC: cols[5],
+        optD: cols[6],
+        ans: (cols[7] || "A").toUpperCase()
+      });
+      added++;
+    }
+    alert("✅ एकूण " + added + " सराव प्रश्न प्रश्न बँकेत सेव्ह झाले!");
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+function loadStarterQuestionsPack() {
+  var sampleQs = [
+    { course: "MS-CIT", session: "Session 1", question: "RAM चे पूर्ण रूप काय आहे?", optA: "Read Access Memory", optB: "Random Access Memory", optC: "Run All Memory", optD: "Real Access Mode", ans: "B" },
+    { course: "MS-CIT", session: "Session 2", question: "खालीलपैकी कोणते Input Device आहे?", optA: "Printer", optB: "Monitor", optC: "Scanner", optD: "Speaker", ans: "C" },
+    { course: "MS-CIT", session: "Session 3", question: "MS Excel मध्ये प्रत्येक फॉर्म्युला कोणत्या चिन्हाने सुरू होतो?", optA: "#", optB: "@", optC: "=", optD: "$", ans: "C" },
+    { course: "MS-CIT", session: "Session 4", question: "WWW चे पूर्ण रूप काय आहे?", optA: "World Wide Web", optB: "World Web Window", optC: "Wide World Web", optD: "Web World Wide", ans: "A" },
+    { course: "KLiC Certificate in Advanced Excel", session: "Functions", question: "VLOOKUP फंक्शन कशासाठी वापरतात?", optA: "डेटा डिलीट करण्यासाठी", optB: "टेबलमधून उभ्या कॉलममधील माहिती शोधण्यासाठी", optC: "चार्ट रंगवण्यासाठी", optD: "फाईल प्रिंट करण्यासाठी", ans: "B" }
+  ];
+  sampleQs.forEach(function(q) { db.ref('mock_questions').push(q); });
+  alert("✅ नमुना सराव प्रश्न लोड झाले आहेत!");
+}
+
+db.ref('mock_questions').on('value', function(snap) {
+  var el = document.getElementById("examBankSummary");
+  var cnt = snap.val() ? Object.keys(snap.val()).length : 0;
+  if (el) el.innerHTML = 'एकूण उपलब्ध सराव प्रश्न: <b>' + cnt + '</b> (विद्यार्थ्यांच्या सराव परीक्षेसाठी सज्ज)';
+});
+
+db.ref('mock_otp_requests').on('value', function(snap) {
+  var box = document.getElementById("pendingOtpRequestsList");
+  var badge = document.getElementById("badgeOTP");
+  var data = snap.val();
+  if (!data) {
+    if (badge) badge.classList.add("hidden");
+    if (box) box.innerHTML = '<p style="color:#64748b; font-size:0.82rem;">सध्या कोणतीही OTP विनंती प्रलंबित नाही.</p>';
+    return;
+  }
+  var keys = Object.keys(data).filter(function(k) { return !data[k].sent; });
+  if (badge) {
+    badge.innerText = keys.length;
+    if (keys.length > 0) badge.classList.remove("hidden"); else badge.classList.add("hidden");
+  }
+  if (!box) return;
+  if (keys.length === 0) {
+    box.innerHTML = '<p style="color:#64748b; font-size:0.82rem;">सर्व OTP विनंत्या पूर्ण झाल्या आहेत.</p>';
+    return;
+  }
+  box.innerHTML = keys.reverse().map(function(k) {
+    var r = data[k];
+    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; margin-bottom:6px; font-size:0.82rem;">' +
+      '<div><b>' + r.name + '</b> (📞 ' + r.mobile + ')<div style="color:#dc2626;">🔑 OTP कोड: <b>' + r.otp + '</b> | 🕒 ' + r.time + '</div></div>' +
+      '<button type="button" class="btn btn-success" style="padding:4px 10px; font-size:0.78rem;" onclick="sendStudentMockOTP(\'' + k + '\', \'' + r.mobile + '\', \'' + r.name + '\', \'' + r.otp + '\')">🚀 OTP पाठवा</button>' +
+    '</div>';
+  }).join("");
+});
+
+function sendStudentMockOTP(key, mobile, name, otp) {
+  db.ref('mock_otp_requests/' + key).update({ sent: true });
+  var msg = "🙏 *नमस्कार " + name + "!*\n*World Infotech Computer Education* च्या मोफत ऑनलाईन सराव परीक्षेसाठी आपला Verification OTP कोड खालीलप्रमाणे आहे:\n\n🔐 *OTP Code:* *" + otp + "*\n\nहा कोड पोर्टलवर टाकून आपण आपली सराव परीक्षा सुरू करू शकता. शुभेच्छा! 🎓✨\n🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन, छत्रपती संभाजीनगर*";
+  window.open("https://wa.me" + mobile + "?text=" + encodeURIComponent(msg), "_blank");
+}
+
+
+
+// 3. मित्र व सहकारी (MKCL ALC Owners) शेड्यूलर व सण-शुभेच्छा टेम्प्लेट्स
+function fillSchedulerTemplate() {
+  var val = document.getElementById("schPresetTpl").value;
+  var name = document.getElementById("schName").value.trim() || "मित्र / सहकारी";
+  var mapUrl = appSettings.mapLink || "https://google.com";
+  var footer = "\n\n*शुभेच्छुक:*\n🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन*\n📍 *टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर*\n🗺️ *सेंटर लोकेशन:* " + mapUrl + "\n📞 *9850195065 | 8788042524*";
+  var txt = "";
+
+  if (val === "gudhi") {
+    txt = "🌸🚩 *गुढीपाडवा व मराठी नववर्षाच्या हार्दिक शुभेच्छा!* 🚩🌸\n\nप्रिय *" + name + "*,\nहे नवीन वर्ष आपल्या आयुष्यात सुख, समृद्धी, उत्तम आरोग्य, नवीन ज्ञान आणि करिअरमध्ये यशोशिखर घेऊन येवो, हीच ईश्वरचरणी प्रार्थना! 💻✨" + footer;
+  } else if (val === "diwali") {
+    txt = "🪔✨ *दीपावलीच्या मंगलमय हार्दिक शुभेच्छा!* ✨🪔\n\nप्रिय *" + name + "*,\nदिवाळीचा हा प्रकाशपर्व आपल्या आणि आपल्या संपूर्ण परिवाराच्या आयुष्यात आनंद, शांती, ऐश्वर्य आणि ज्ञानाचा उजेड घेऊन येवो, हीच मनःपूर्वक सदिच्छा! शुभ दीपावली! 🎆🎇" + footer;
+  } else if (val === "national") {
+    txt = "🇮🇳 *राष्ट्रीय सणाच्या हार्दिक शुभेच्छा!* 🇮🇳\n\nप्रिय *" + name + "*,\nआपल्या भारत देशाला डिजिटल साक्षर आणि प्रगत बनवण्यासाठी आपण सर्वजण संगणक ज्ञानाच्या माध्यमातून योगदान देऊया. आपणास आणि आपल्या परिवारास खूप खूप शुभेच्छा! जय हिंद! 🫡✨" + footer;
+  } else if (val === "teachers") {
+    txt = "🎓📚 *विशेष शुभेच्छा संदेश!* 📚🎓\n\nप्रिय *" + name + "*,\nआजच्या युगात संगणक आणि डिजिटल कौशल्ये हीच यशाची खरी गुरुकिल्ली आहे. आपणास पुढील वाटचालीस हार्दिक शुभेच्छा! 💻🚀" + footer;
+  } else if (val === "anniversary") {
+    txt = "🎉🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन - वर्धापनदिन विशेष!* 🖥️🎉\n\nप्रिय *" + name + "*,\nआपल्या सर्वांच्या विश्वासामुळे आणि सहकार्यामुळे आपले सेंटर यशाची नवीन शिखरे पार करत आहे! या निमित्ताने आपल्या कुटुंबातील व मित्रपरिवारातील विद्यार्थ्यांसाठी *MS-CIT व KLiC कोर्सेसवर खास सवलत* सुरू आहे. आजच संपर्क साधा! 🎁✨" + footer;
+  } else if (val === "bday") {
+    txt = "🎂🎉 *वाढदिवसाच्या हार्दिक शुभेच्छा, " + name + "!* 🎉🎂\n\nआपणास वाढदिवसाच्या मनःपूर्वक आणि उदंड शुभेच्छा! आजचा हा खास दिवस आपल्या आयुष्यात सुख, समृद्धी आणि भरघोस यश घेऊन येवो, हीच सदिच्छा! 💐✨" + footer;
+  }
+  document.getElementById("schMessage").value = txt;
+}
+
+function saveScheduledMessage() {
+  var name = document.getElementById("schName").value.trim();
+  var mobile = document.getElementById("schMobile").value.replace(/\D/g, "").slice(-10);
+  var group = document.getElementById("schGroup").value;
+  var dt = document.getElementById("schDateTime").value;
+  var msg = document.getElementById("schMessage").value.trim();
+  var active = document.getElementById("schAutoActive").checked;
+
+  if (!name || !mobile || !msg) return alert("कृपया नाव, १० अंकी मोबाईल नंबर आणि मेसेज भरा!");
+
+  db.ref('scheduled_messages').push({
+    name: name,
+    mobile: mobile,
+    group: group,
+    dateTime: dt,
+    message: msg,
+    active: active
+  }).then(function() {
+    alert("✅ मेसेज शेड्यूल सेव्ह झाला!");
+    document.getElementById("schName").value = "";
+    document.getElementById("schMobile").value = "";
+    document.getElementById("schMessage").value = "";
+  });
+}
+
+db.ref('scheduled_messages').on('value', function(snap) {
+  var box = document.getElementById("scheduledMessagesList");
+  var badge = document.getElementById("badgeSched");
+  var data = snap.val();
+  if (!data) {
+    if (badge) badge.classList.add("hidden");
+    if (box) box.innerHTML = '<p style="color:#64748b; font-size:0.84rem;">अद्याप कोणताही मेसेज शेड्यूल केलेला नाही.</p>';
+    return;
+  }
+  var keys = Object.keys(data);
+  var activeKeys = keys.filter(function(k) { return data[k].active; });
+  if (badge) {
+    badge.innerText = activeKeys.length;
+    if (activeKeys.length > 0) badge.classList.remove("hidden"); else badge.classList.add("hidden");
+  }
+  if (!box) return;
+  box.innerHTML = keys.reverse().map(function(k) {
+    var item = data[k];
+    return '<div style="padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:8px; font-size:0.83rem;">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+        '<b>' + item.name + '</b> (' + item.mobile + ')' +
+        '<label style="margin:0; cursor:pointer; font-size:0.78rem;"><input type="checkbox" ' + (item.active ? 'checked' : '') + ' onchange="toggleScheduleActive(\'' + k + '\', this.checked)"> ' + (item.active ? '🟢 ON' : '⚪ OFF') + '</label>' +
+      '</div>' +
+      '<div style="font-size:0.76rem; color:#6d28d9; margin:2px 0;">🏷️ ' + item.group + ' | ⏰ ' + (item.dateTime || 'कधीही') + '</div>' +
+      '<div style="display:flex; gap:6px; margin-top:6px;">' +
+        '<button type="button" class="btn btn-success" style="padding:3px 10px; font-size:0.78rem;" onclick="sendScheduledNow(\'' + k + '\')">🚀 आत्ता पाठवा</button>' +
+        '<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.78rem;" onclick="db.ref(\'scheduled_messages/' + k + '\').remove()">🗑️</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+});
+
+function toggleScheduleActive(k, state) {
+  db.ref('scheduled_messages/' + k).update({ active: state });
+}
+
+function sendScheduledNow(k) {
+  db.ref('scheduled_messages/' + k).once('value', function(snap) {
+    var item = snap.val();
+    if (!item) return;
+    window.open("https://wa.me" + item.mobile + "?text=" + encodeURIComponent(item.message), "_blank");
+  });
+}
+
+// 4. संपूर्ण तांत्रिक व वापरकर्ता मार्गदर्शक PDF डाउनलोड / प्रिंट करणे
+function printHelpGuidePDF() {
+  var area = document.getElementById("helpPrintableArea").innerHTML;
+  var win = window.open("", "_blank");
+  win.document.write('<html><head><title>World Infotech App Guide & Setup PDF</title><style>body{font-family:sans-serif; padding:25px; line-height:1.6;} button{display:none;}</style></head><body>' + area + '<script>window.print();<\/script></body></html>');
+  win.document.close();
+}
+
+
+
+// 1. Student Portal (?portal=student) उघडणे व लॉगिन मोड
+window.currentPortalUser = null;
+
+function openStudentPortalView() {
+  document.getElementById("loginView").classList.add("hidden");
+  if (document.getElementById("publicFormView")) document.getElementById("publicFormView").classList.add("hidden");
+  document.getElementById("adminDashboard").classList.add("hidden");
+  document.getElementById("studentPortalView").classList.remove("hidden");
+  checkOfficeHoursBanner();
+}
+
+// URL मध्ये ?portal=student असल्यास थेट पोर्टल उघडणे
+window.addEventListener("load", function() {
+  if (window.location.search.includes("portal=student")) {
+    openStudentPortalView();
+  }
+});
+
+function switchSpLoginMode(mode) {
+  document.getElementById("spEnrolledForm").classList.toggle("hidden", mode !== "enrolled");
+  document.getElementById("spGuestForm").classList.toggle("hidden", mode !== "guest");
+  document.getElementById("btnSpTabEnrolled").className = mode === "enrolled" ? "btn btn-primary" : "btn btn-outline";
+  document.getElementById("btnSpTabGuest").className = mode === "guest" ? "btn btn-primary" : "btn btn-outline";
+}
+
+function checkOfficeHoursBanner() {
+  var box = document.getElementById("spOfficeHoursNotice");
+  if (!box) return;
+  var now = new Date();
+  var day = now.getDay(); // 0 = Sunday
+  var hr = now.getHours();
+  var isClosed = appSettings.holidayMode || day === 0 || hr < 9 || hr >= 21;
+
+  if (isClosed) {
+    box.innerHTML = "🏖️ <b>सध्या क्लासची वेळ संपली आहे / आज सुट्टी आहे (वेळ: सोम-शनि, सकाळी ९ ते रात्री ९).</b> तुम्ही तरीही OTP विनंती पाठवू शकता—तुमची नोंद जमा होईल आणि क्लास उघडताच तुमच्या WhatsApp वर OTP पाठवला जाईल.";
+  } else {
+    box.innerHTML = "🟢 <b>सध्या क्लास सुरू आहे (९ AM ते ९ PM)!</b> खाली तुमचे नाव आणि खरा WhatsApp नंबर टाकून OTP मागवा.";
+  }
+}
+
+// आपल्या सेंटरच्या प्रवेश घेतलेल्या विद्यार्थ्यांचे लॉगिन (कोणत्याही OTP शिवाय थेट प्रवेश!)
+function loginEnrolledStudentPortal() {
+  var code = document.getElementById("spLearnerCode").value.trim().toUpperCase();
+  var mob = document.getElementById("spEnrolledMobile").value.replace(/\D/g, "").slice(-10);
+  var dob = document.getElementById("spEnrolledDob").value.trim();
+
+  if (!code || !mob) return alert("कृपया Learner Code आणि नोंदणीकृत मोबाईल नंबर टाका!");
+
+  db.ref("era_credentials").once("value", function(snap) {
+    var data = snap.val();
+    if (!data) return alert("विद्यार्थी माहिती सापडली नाही.");
+    var found = null;
+    Object.keys(data).forEach(function(k) {
+      var s = data[k];
+      if ((s.learnerCode || "").toUpperCase() === code && (s.mobile || "").endsWith(mob)) {
+        found = s;
+      }
+    });
+
+    if (!found) return alert("❌ Learner Code किंवा मोबाईल नंबर जुळत नाही! कृपया ऑफिसशी संपर्क साधा.");
+    if (found.dob && dob && !found.dob.includes(dob)) return alert("❌ जन्मतारीख (DOB) जुळत नाही!");
+
+    window.currentPortalUser = { name: found.name, course: found.course, mobile: found.mobile, isEnrolled: true };
+    launchActiveStudentDashboard();
+  });
+}
+
+// बाहेरील विद्यार्थ्यांसाठी २-स्टेप WhatsApp OTP विनंती
+window.generatedGuestOtp = "";
+function requestGuestMockOTP() {
+  var name = document.getElementById("spGuestName").value.trim();
+  var mob = document.getElementById("spGuestMobile").value.replace(/\D/g, "").slice(-10);
+  if (!name || mob.length !== 10) return alert("कृपया तुमचे पूर्ण नाव आणि १० अंकी खरा WhatsApp नंबर टाका!");
+
+  var otp = String(Math.floor(1000 + Math.random() * 9000));
+  window.generatedGuestOtp = otp;
+  var nowStr = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  db.ref("mock_otp_requests").push({ name: name, mobile: mob, otp: otp, time: nowStr, sent: false });
+  document.getElementById("spGuestOtpBox").classList.remove("hidden");
+
+  var waMsg = "नमस्कार World Infotech, माझे नाव " + name + " आहे (दिलेला नंबर: " + mob + "). मला मोफत सराव परीक्षा द्यायची आहे. कृपया OTP पाठवा.";
+  window.open("https://wa.me" + encodeURIComponent(waMsg), "_blank");
+}
+
+function verifyGuestMockOTP() {
+  var entered = document.getElementById("spGuestOtpInput").value.trim();
+  if (!entered || entered !== window.generatedGuestOtp) {
+    return alert("❌ चुकीचा OTP कोड! कृपया तुमच्या WhatsApp वर आलेला अचूक ४ अंकी कोड टाका.");
+  }
+  window.currentPortalUser = {
+    name: document.getElementById("spGuestName").value.trim(),
+    course: "ALL",
+    mobile: document.getElementById("spGuestMobile").value.trim(),
+    isEnrolled: false
+  };
+  launchActiveStudentDashboard();
+}
+
+// 2. लॉगिन झाल्यानंतर विद्यार्थ्याचे डॅशबोर्ड, View-Only नोट्स आणि सराव परीक्षा चालवणे
+function launchActiveStudentDashboard() {
+  var u = window.currentPortalUser;
+  if (!u) return;
+  document.getElementById("spLoginCard").classList.add("hidden");
+  document.getElementById("spActiveDashboard").classList.remove("hidden");
+  document.getElementById("spWelcomeHeader").innerText = "🙏 स्वागत आहे, " + u.name + "!";
+  document.getElementById("spCourseBadge").innerText = u.isEnrolled ? ("📚 कोर्स: " + u.course) : "🌐 मोफत सराव परीक्षा (Guest Mode)";
+
+  if (!u.isEnrolled) {
+    // बाहेरील विद्यार्थ्यांना नोट्स दिसणार नाहीत, फक्त सराव परीक्षा दिसेल
+    document.getElementById("btnSpViewNotes").classList.add("hidden");
+    switchSpSection("exam");
+  } else {
+    document.getElementById("btnSpViewNotes").classList.remove("hidden");
+    switchSpSection("notes");
+    loadStudentCourseNotes();
+    loadMyDoubts();
+  }
+  loadMockExamCourses();
+}
+
+function switchSpSection(sec) {
+  document.getElementById("spNotesSection").classList.toggle("hidden", sec !== "notes");
+  document.getElementById("spExamSection").classList.toggle("hidden", sec !== "exam");
+}
+
+function loadStudentCourseNotes() {
+  var u = window.currentPortalUser;
+  var box = document.getElementById("spNotesContainer");
+  db.ref("study_notes").once("value", function(snap) {
+    var data = snap.val();
+    if (!data) {
+      box.innerHTML = '<p style="color:#64748b;">सध्या तुमच्या कोर्ससाठी नवीन नोट्स अपलोड केलेल्या नाहीत.</p>';
+      return;
+    }
+    var list = Object.values(data).filter(function(n) {
+      return n.course === "ALL" || (u.course && u.course.toLowerCase().includes(n.course.toLowerCase()));
+    });
+    if (list.length === 0) {
+      box.innerHTML = '<p style="color:#64748b;">सध्या फक्त तुमच्या कोर्सच्या (' + u.course + ') नोट्स उपलब्ध नाहीत.</p>';
+      return;
+    }
+    box.innerHTML = list.reverse().map(function(n) {
+      return '<div style="padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px;">' +
+        '<h4 style="margin:0 0 6px 0; color:#1e3a8a;">📌 ' + n.title + '</h4>' +
+        (n.content ? '<div style="white-space:pre-wrap; font-size:0.88rem; line-height:1.55; color:#1e293b;">' + n.content + '</div>' : '') +
+        (n.imageData ? '<img src="' + n.imageData + '" style="max-width:100%; border-radius:8px; margin-top:8px; pointer-events:none;">' : '') +
+        (n.pdfLink ? '<div style="margin-top:8px;"><a href="' + n.pdfLink + '" target="_blank" class="btn btn-outline" style="font-size:0.8rem;">📄 संलग्न PDF पहा</a></div>' : '') +
+      '</div>';
+    }).join("");
+  });
+}
+
+function submitStudentDoubt() {
+  var q = document.getElementById("spStudentDoubtInput").value.trim();
+  var u = window.currentPortalUser;
+  if (!q || !u) return alert("कृपया आधी तुमचा प्रश्न टाईप करा!");
+  var nowStr = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  db.ref("student_doubts").push({
+    studentName: u.name,
+    mobile: u.mobile,
+    course: u.course,
+    question: q,
+    time: nowStr,
+    answer: ""
+  }).then(function() {
+    document.getElementById("spStudentDoubtInput").value = "";
+    alert("✅ तुमचा प्रश्न सरांकडे पाठवला गेला आहे!");
+    loadMyDoubts();
+  });
+}
+
+function loadMyDoubts() {
+  var u = window.currentPortalUser;
+  var box = document.getElementById("spMyDoubtsList");
+  db.ref("student_doubts").once("value", function(snap) {
+    var data = snap.val();
+    if (!data) return;
+    var mine = Object.values(data).filter(function(d) { return d.mobile === u.mobile; });
+    box.innerHTML = mine.reverse().map(function(d) {
+      return '<div style="padding:8px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; margin-bottom:6px; font-size:0.83rem;">' +
+        '<div>❓ <b>तुमचा प्रश्न:</b> ' + d.question + '</div>' +
+        (d.answer ? '<div style="color:#15803d; margin-top:4px;">✅ <b>सरांचे उत्तर:</b> ' + d.answer + '</div>' : '<div style="color:#94a3b8; font-size:0.78rem;">⏳ सरांच्या उत्तराची प्रतीक्षा आहे...</div>') +
+      '</div>';
+    }).join("");
+  });
+}
+
+// 3. मोफत सराव परीक्षा (Session-wise & Self-Assessment)
+window.allMockQuestions = [];
+window.activeQuizQuestions = [];
+
+function loadMockExamCourses() {
+  db.ref("mock_questions").once("value", function(snap) {
+    var data = snap.val();
+    window.allMockQuestions = data ? Object.values(data) : [];
+    var courses = Array.from(new Set(window.allMockQuestions.map(function(q) { return q.course; })));
+    var sel = document.getElementById("spExamCourseSel");
+    if (!sel) return;
+    if (courses.length === 0) {
+      sel.innerHTML = '<option value="">सध्या प्रश्न उपलब्ध नाहीत</option>';
+      return;
+    }
+    sel.innerHTML = courses.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join("");
+    populateExamSessions();
+  });
+}
+
+function populateExamSessions() {
+  var cSel = document.getElementById("spExamCourseSel").value;
+  var sSel = document.getElementById("spExamSessionSel");
+  var sessions = Array.from(new Set(window.allMockQuestions.filter(function(q) { return q.course === cSel; }).map(function(q) { return q.session; })));
+  sSel.innerHTML = '<option value="ALL">सर्व Sessions / चॅप्टर्स एकत्र</option>' +
+    sessions.map(function(s) { return '<option value="' + s + '">' + s + '</option>'; }).join("");
+}
+
+function startStudentMockExam() {
+  var cVal = document.getElementById("spExamCourseSel").value;
+  var sVal = document.getElementById("spExamSessionSel").value;
+  var cnt = parseInt(document.getElementById("spExamCountSel").value) || 10;
+
+  var filtered = window.allMockQuestions.filter(function(q) {
+    return q.course === cVal && (sVal === "ALL" || q.session === sVal);
+  });
+  if (filtered.length === 0) return alert("या निवडीसाठी प्रश्न उपलब्ध नाहीत!");
+
+  // प्रश्न रँडम क्रमाने घेणे
+  filtered.sort(function() { return 0.5 - Math.random(); });
+  window.activeQuizQuestions = filtered.slice(0, cnt);
+
+  var qBox = document.getElementById("spExamQuizBox");
+  document.getElementById("spExamResultBox").classList.add("hidden");
+  qBox.classList.remove("hidden");
+
+  qBox.innerHTML = window.activeQuizQuestions.map(function(q, idx) {
+    return '<div style="padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:10px;">' +
+      '<div style="font-weight:700; margin-bottom:6px;">प्र. ' + (idx + 1) + ': ' + q.question + '</div>' +
+      '<label style="display:block; margin:4px 0;"><input type="radio" name="mq_' + idx + '" value="A"> A) ' + q.optA + '</label>' +
+      '<label style="display:block; margin:4px 0;"><input type="radio" name="mq_' + idx + '" value="B"> B) ' + q.optB + '</label>' +
+      '<label style="display:block; margin:4px 0;"><input type="radio" name="mq_' + idx + '" value="C"> C) ' + q.optC + '</label>' +
+      '<label style="display:block; margin:4px 0;"><input type="radio" name="mq_' + idx + '" value="D"> D) ' + q.optD + '</label>' +
+    '</div>';
+  }).join("") +
+  '<button type="button" class="btn btn-success" style="width:100%; font-size:1rem;" onclick="submitStudentMockExam()">✅ सराव परीक्षा सबमिट करा व निकाल पहा</button>';
+}
+
+function submitStudentMockExam() {
+  var score = 0;
+  var total = window.activeQuizQuestions.length;
+  var reviewHtml = "";
+
+  window.activeQuizQuestions.forEach(function(q, idx) {
+    var chosenEl = document.querySelector('input[name="mq_' + idx + '"]:checked');
+    var chosen = chosenEl ? chosenEl.value : "रिकामे";
+    var isRight = chosen === q.ans;
+    if (isRight) score++;
+    reviewHtml += '<div style="padding:8px; border-left:4px solid ' + (isRight ? '#16a34a' : '#dc2626') + '; background:#fff; margin-bottom:6px; font-size:0.83rem;">' +
+      '<b>प्र. ' + (idx + 1) + ':</b> ' + q.question + '<br>' +
+      'तुमचे उत्तर: <b>' + chosen + '</b> | बरोबर उत्तर: <b style="color:#15803d;">' + q.ans + '</b>' +
+    '</div>';
+  });
+
+  var pct = Math.round((score / total) * 100);
+  var u = window.currentPortalUser;
+  var resBox = document.getElementById("spExamResultBox");
+  document.getElementById("spExamQuizBox").classList.add("hidden");
+  resBox.classList.remove("hidden");
+
+  resBox.innerHTML = '<div style="padding:16px; background:#f0fdf4; border:2px solid #16a34a; border-radius:12px; text-align:center; margin-bottom:12px;">' +
+    '<h3 style="margin:0; color:#15803d;">📊 ऑनलाईन मोफत सराव परीक्षा निकाल पत्रक</h3>' +
+    '<div style="font-size:1.1rem; font-weight:700; margin:6px 0;">विद्यार्थी: ' + u.name + '</div>' +
+    '<div style="font-size:1.4rem; font-weight:800; color:#1e3a8a;">गुण: ' + score + ' / ' + total + ' (' + pct + '%)</div>' +
+    '<p style="font-size:0.76rem; color:#b91c1c; background:#fef2f2; padding:8px; border-radius:6px; margin-top:10px;">⚠️ <b>महत्त्वाची नोंद:</b> हे केवळ ऑनलाईन सराव परीक्षेचे (Practice Mock Test) तात्पुरते गुणपत्रक आहे. या आधारे कोणतेही शासकीय किंवा MKCL चे अधिकृत प्रमाणपत्र दिले जाणार नाही. अधिकृत प्रमाणपत्रासाठी World Infotech Computer Education सेंटरवर प्रत्यक्ष प्रवेश घेणे आवश्यक आहे.</p>' +
+  '</div>' + reviewHtml;
+}
+
+
+
+
 
 
 </script>
