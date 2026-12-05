@@ -1589,7 +1589,8 @@ function renderEnquiries() {
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-start;">
           <a href="tel:${item.mobile}" class="btn btn-outline">📞 कॉल</a>
           <button class="btn btn-success" onclick="sendWhatsApp('${item.id}')">💬 WhatsApp</button>
-          <button class="btn btn-primary" onclick="openFollowupModal('${item.id}')">📝 फॉलो-अप / ERA</button>
+         <button class="btn btn-primary" onclick="openFollowupModal('${item.id}')">📋 फॉलो-अप अपडेट</button>
+
           <button class="btn btn-danger" onclick="deleteEnquiry('${item.id}')">🗑️</button>
         </div>
       </div>
@@ -3919,9 +3920,10 @@ function attachMarathiTransliteration(elId) {
       var after = val.slice(pos);
       var match = before.match(/([a-zA-Z]+)(\s+)$/);
       if (match) {
-        var engWord = match[1];
+        var engWord = match[1].toLowerCase();
         var spaceStr = match[2];
-        fetch("https://google.com" + encodeURIComponent(engWord) + "&itc=mr-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8")
+        var apiUrl = "https:" + "https://google.com" + "/request?text=" + encodeURIComponent(engWord) + "&itc=mr-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8";
+        fetch(apiUrl)
           .then(function(r) { return r.json(); })
           .then(function(res) {
             if (res && res[0] === "SUCCESS" && res[1] && res[1][0] && res[1][0][1] && res[1][0][1][0]) {
@@ -3935,6 +3937,7 @@ function attachMarathiTransliteration(elId) {
     }
   });
 }
+
 
 window.addEventListener('load', function() {
   attachMarathiTransliteration('fuNote');
