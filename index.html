@@ -4988,6 +4988,44 @@ window.addEventListener('load', function() {
     });
   }
 });
+// तारीख (2026-12-14) ला '14 डिसेंबर 2026' असे मराठीत बदलणे
+function formatMarathiDate(isoDate) {
+  if (!isoDate || isoDate.length < 10) return isoDate || "-";
+  var months = ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"];
+  var p = isoDate.slice(0, 10).split("-");
+  if (p.length !== 3) return isoDate;
+  var mIdx = parseInt(p[1], 10) - 1;
+  return (mIdx >= 0 && mIdx < 12) ? (parseInt(p[2], 10) + " " + months[mIdx] + " " + p[0]) : isoDate;
+}
+
+// कोणत्याही विद्यार्थ्याचे हिरवे WhatsApp बटण १००% चालवण्यासाठी खात्रीशीर फंक्शन
+function sendWhatsapp(id) {
+  var item = (allEnquiries || []).find(function(x) { return x.id === id; });
+  if (!item) return alert("विद्यार्थ्याची माहिती सापडली नाही!");
+
+  var phone = (item.mobile || "").replace(/\D/g, "").slice(-10);
+  if (phone.length !== 10) return alert("विद्यार्थ्याचा १० अंकी मोबाईल नंबर उपलब्ध नाही!");
+
+  var cName = (typeof appSettings !== 'undefined' && appSettings.centerName) ? appSettings.centerName : "वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन";
+  var cAddr = (typeof appSettings !== 'undefined' && appSettings.address) ? appSettings.address : "टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर";
+  var cPhone = (typeof appSettings !== 'undefined' && appSettings.phone) ? appSettings.phone : "9850195065 / WhatsApp: 8788042524";
+  var mapLink = (typeof appSettings !== 'undefined' && appSettings.mapUrl && appSettings.mapUrl.includes("http")) ? appSettings.mapUrl : "https://goo.gl";
+
+  var E_NAMASKAR = "\uD83D\uDE4F", E_GRAD = "\uD83C\uDF93", E_CAL = "\uD83D\uDCC5", E_GIFT = "\uD83C\uDF81", E_PIN = "\uD83D\uDCCD", E_PHONE = "\uD83D\uDCDE";
+
+  var msg = "*नमस्कार " + item.name + "!* " + E_NAMASKAR + "\n\n" +
+            "आपण *" + cName + "* येथे *" + (item.course || "संगणक कोर्स") + "* कोर्सबद्दल चौकशी केली होती, त्याबद्दल मनःपूर्वक धन्यवाद! " + E_GRAD + "\n" +
+            (item.nextDate ? E_CAL + " *सेंटर भेटीची नियोजित तारीख:* " + formatMarathiDate(item.nextDate) + "\n" : "") +
+            ((item.freeCourse && item.freeCourse !== "-") ? E_GIFT + " *विशेष मोफत कोर्स:* " + item.freeCourse + "\n" : "") +
+            "\nआपण आपल्या सोयीच्या वेळेनुसार सेंटरवर प्रत्यक्ष भेट देऊन आपला प्रवेश (Admission) व नियमित बॅचची वेळ लवकरात लवकर निश्चित करावी, ही नम्र विनंती. अधिक माहितीसाठी खालील नंबरवर संपर्क साधावा.\n\n" +
+            "*शुभेच्छुक:*\n*" + cName + "*\n" +
+            E_PIN + " *पत्ता:* " + cAddr + "\n" +
+            E_PIN + " *सेंटर लोकेशन:* " + mapLink + "\n" +
+            E_PHONE + " *संपर्क:* " + cPhone;
+
+  window.open("https://whatsapp.com" + phone + "&text=" + encodeURIComponent(msg), "_blank");
+}
+window.sendWhatsApp = sendWhatsapp;
 
 
 
