@@ -3917,7 +3917,7 @@ function saveAdminEnquiry() {
   var srcCat = document.getElementById('enqSourceCategory') ? document.getElementById('enqSourceCategory').value : "Direct";
   var refName = document.getElementById('enqRefStudentName') ? document.getElementById('enqRefStudentName').value.trim() : "";
 
-  db.ref('enquiries').push({
+    var newObj = {
     name: name,
     mobile: mobile,
     course: course,
@@ -3931,16 +3931,22 @@ function saveAdminEnquiry() {
     isNewOnline: false,
     eraId: "",
     history: [{ date: new Date().toLocaleString('mr-IN'), note: remark }]
-  }).then(function() {
+  };
+
+  db.ref('enquiries').push(newObj).then(function(ref) {
+    newObj.id = ref.key;
+    allEnquiries.push(newObj);
+    if (typeof updateStats === 'function') updateStats();
+    if (typeof renderEnquiries === 'function') renderEnquiries();
     alert("✅ नवीन एन्क्वायरी यशस्वीरित्या सेव्ह झाली!");
     document.getElementById('admName').value = "";
     document.getElementById('admMobile').value = "";
     document.getElementById('admRemark').value = "";
     closeModal('newEnquiryModal');
-    if (typeof loadEnquiries === 'function') loadEnquiries();
   }).catch(function(err) {
     alert("❌ एरर: " + err.message);
   });
+
 }
 
 // २. १००% खात्रीशीर झटपट मराठी टायपिंग (सर्व टेक्स्ट बॉक्ससाठी)
