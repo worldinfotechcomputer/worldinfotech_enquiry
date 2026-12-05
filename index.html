@@ -4080,6 +4080,12 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
+// लॉगिन झाल्यावर किंवा पेज उघडताच सर्व एन्क्वायरी यादी आपोआप लोड करणे
+window.addEventListener('load', function() {
+  if (typeof loadEnquiries === 'function') {
+    setTimeout(loadEnquiries, 800);
+  }
+});
 
 </script>
 </body>
