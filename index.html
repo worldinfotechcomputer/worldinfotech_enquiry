@@ -977,13 +977,18 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
       </div>
     </div>
 
-    <div class="form-group">
-      <label>पहिला रिमार्क</label>
+        <div class="form-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
+        <label style="margin:0;">पहिला रिमार्क</label>
+        <button type="button" id="btnMarathiToggleAdm" class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem; border-color:#ea580c; color:#ea580c; font-weight:700;" onclick="toggleMarathiTyping()">🌐 मराठी टायपिंग: OFF</button>
+      </div>
       <div class="mic-wrap">
         <input type="text" id="admRemark" placeholder="येथे बोला किंवा टाईप करा...">
         <button type="button" class="btn btn-orange" onclick="startVoice('admRemark')">🎤 बोला</button>
       </div>
     </div>
+
+
     <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:15px;">
       <button class="btn btn-outline" onclick="closeModal('newEnquiryModal')">रद्द करा</button>
       <button class="btn btn-success" onclick="saveAdminEnquiry()">💾 सेव्ह करा</button>
@@ -1014,9 +1019,11 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
         <input type="date" id="fuNextDate">
       </div>
     </div>
-
     <div class="form-group">
-      <label>विद्यार्थ्याने काय सांगितले? (नवीन नोंद)</label>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
+        <label style="margin:0;">विद्यार्थ्याने काय सांगितले? (नवीन नोंद)</label>
+        <button type="button" id="btnMarathiToggleFu" class="btn btn-outline" style="padding:3px 10px; font-size:0.78rem; border-color:#ea580c; color:#ea580c; font-weight:700;" onclick="toggleMarathiTyping()">🌐 मराठी टायपिंग: OFF</button>
+      </div>
       <div style="display:flex; gap:8px;">
         <textarea id="fuNote" rows="3" placeholder="माईक दाबून बोला किंवा टाईप करा..."></textarea>
         <button type="button" class="btn btn-orange" onclick="startVoiceTyping('fuNote')" title="बोलून टाईप करा">🎤</button>
@@ -3876,6 +3883,63 @@ function openFollowupModal(id) {
   document.getElementById('fuNote').value = "";
   openModal('followupModal');
 }
+
+
+
+window.isMarathiTypingOn = false;
+
+function toggleMarathiTyping() {
+  window.isMarathiTypingOn = !window.isMarathiTypingOn;
+  var btns = [document.getElementById('btnMarathiToggleFu'), document.getElementById('btnMarathiToggleAdm')];
+  btns.forEach(function(b) {
+    if (!b) return;
+    if (window.isMarathiTypingOn) {
+      b.innerText = "🟢 मराठी टायपिंग: ON";
+      b.style.background = "#16a34a";
+      b.style.color = "#fff";
+      b.style.borderColor = "#16a34a";
+    } else {
+      b.innerText = "🌐 मराठी टायपिंग: OFF";
+      b.style.background = "#fff";
+      b.style.color = "#ea580c";
+      b.style.borderColor = "#ea580c";
+    }
+  });
+}
+
+function attachMarathiTransliteration(elId) {
+  var el = document.getElementById(elId);
+  if (!el) return;
+  el.addEventListener('keyup', function(e) {
+    if (!window.isMarathiTypingOn) return;
+    if (e.key === ' ' || e.key === 'Enter') {
+      var val = el.value;
+      var pos = el.selectionStart;
+      var before = val.slice(0, pos);
+      var after = val.slice(pos);
+      var match = before.match(/([a-zA-Z]+)(\s+)$/);
+      if (match) {
+        var engWord = match[1];
+        var spaceStr = match[2];
+        fetch("https://google.com" + encodeURIComponent(engWord) + "&itc=mr-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8")
+          .then(function(r) { return r.json(); })
+          .then(function(res) {
+            if (res && res[0] === "SUCCESS" && res[1] && res[1][0] && res[1][0][1] && res[1][0][1][0]) {
+              var marWord = res[1][0][1][0];
+              var newBefore = before.slice(0, before.length - match[0].length) + marWord + spaceStr;
+              el.value = newBefore + after;
+              el.selectionStart = el.selectionEnd = newBefore.length;
+            }
+          }).catch(function() {});
+      }
+    }
+  });
+}
+
+window.addEventListener('load', function() {
+  attachMarathiTransliteration('fuNote');
+  attachMarathiTransliteration('admRemark');
+});
 
 </script>
 </body>
