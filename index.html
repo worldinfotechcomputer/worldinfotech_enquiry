@@ -993,38 +993,45 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
 
 <!-- MODAL 2: FOLLOW UP -->
 <div id="followupModal" class="modal hidden">
-  <div class="modal-content">
-    <h3 style="margin-top:0;">📞 फॉलो-अप आणि MKCL ERA अपडेट</h3>
+    <div class="modal-content" style="max-width:480px;">
+    <h3 style="margin-top:0; color:var(--primary);">📞 एन्क्वायरी फॉलो-अप अपडेट</h3>
+    <p id="fuStudentInfo" style="font-weight:700; color:#1e3a8a; margin-bottom:12px;"></p>
     <input type="hidden" id="fuId">
-    <p id="fuStudentInfo" style="font-weight:600; color:var(--primary);"></p>
+
     <div class="grid-2">
-      <div class="form-group"><label>नवीन स्टेटस</label>
+      <div class="form-group">
+        <label>नवीन स्टेटस</label>
         <select id="fuStatus">
           <option value="Interested">Interested</option>
-          <option value="Demo Booked">Demo Booked</option>
+          <option value="Visit Scheduled">Visit Scheduled (भेट ठरली)</option>
           <option value="Call Back">Call Back</option>
-          <option value="Joined">Joined</option>
+          <option value="Joined">Joined (प्रवेश घेतला)</option>
           <option value="Not Interested">Not Interested</option>
         </select>
       </div>
-      <div class="form-group"><label>पुढील फॉलो-अप / डेमो तारीख</label><input type="date" id="fuNextDate"></div>
-    </div>
-    <div class="form-group" style="background:#f0fdf4; padding:10px; border-radius:8px;">
-      <label>🆔 MKCL Free ERA Login ID</label>
-      <input type="text" id="fuEraId" placeholder="उदा. ERA123456">
-    </div>
-    <div class="form-group">
-      <label>विद्यार्थ्याने काय सांगितले? (नवीन नोंद)</label>
-      <div class="mic-wrap">
-        <textarea id="fuNote" rows="2" placeholder="माईक दाबून बोला किंवा टाईप करा..."></textarea>
-        <button type="button" class="btn btn-orange" onclick="startVoice('fuNote')">🎤</button>
+      <div class="form-group">
+        <label>पुढील फॉलो-अप / भेट तारीख</label>
+        <input type="date" id="fuNextDate">
       </div>
     </div>
-    <div style="display:flex; gap:10px; justify-content:flex-end;">
-      <button class="btn btn-outline" onclick="closeModal('followupModal')">बंद करा</button>
-      <button class="btn btn-success" onclick="saveFollowup()">💾 अपडेट सेव्ह करा</button>
+
+    <div class="form-group">
+      <label>विद्यार्थ्याने काय सांगितले? (नवीन नोंद)</label>
+      <div style="display:flex; gap:8px;">
+        <textarea id="fuNote" rows="3" placeholder="माईक दाबून बोला किंवा टाईप करा..."></textarea>
+        <button type="button" class="btn btn-orange" onclick="startVoiceTyping('fuNote')" title="बोलून टाईप करा">🎤</button>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px;">
+      <button type="button" class="btn btn-primary" onclick="sendFollowupReminderWA()">📲 WhatsApp फॉलो-अप पाठवा</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('followupModal')">बंद करा</button>
+        <button type="button" class="btn btn-success" onclick="saveFollowupUpdate()">💾 अपडेट सेव्ह करा</button>
+      </div>
     </div>
   </div>
+
 </div>
 
 <!-- MODAL 3: SETTINGS -->
@@ -3812,6 +3819,51 @@ function saveAdminEnquiry() {
   });
 }
 
+function saveFollowupUpdate() {
+  var id = document.getElementById('fuId').value;
+  var item = allEnquiries.find(function(x) { return x.id === id; });
+  if (!item) return;
+
+  var status = document.getElementById('fuStatus').value;
+  var nextDate = document.getElementById('fuNextDate').value;
+  var note = (document.getElementById('fuNote').value || "").trim() || ("स्टेटस बदलला: " + status);
+
+  var hist = item.history ? item.history.slice() : [];
+  hist.push({ date: new Date().toLocaleString('mr-IN'), note: note });
+
+  db.ref('enquiries/' + id).update({
+    status: status,
+    nextDate: nextDate,
+    isNewOnline: false,
+    history: hist
+  }).then(function() {
+    document.getElementById('fuNote').value = "";
+    closeModal('followupModal');
+  });
+}
+
+function sendFollowupReminderWA() {
+  var id = document.getElementById('fuId').value;
+  var item = allEnquiries.find(function(x) { return x.id === id; });
+  if (!item || !item.mobile) return alert("मोबाईल नंबर उपलब्ध नाही!");
+
+  var nextDt = document.getElementById('fuNextDate').value;
+  var mapUrl = appSettings.mapLink || "https://google.com";
+  var dateLine = nextDt ? ("\n📅 *सेंटर भेटीची नियोजित तारीख:* " + nextDt) : "";
+
+  var msg = "🙏 *नमस्कार " + item.name + "!*\n\n" +
+            "आपण *World Infotech Computer Education* येथे *" + item.course + "* कोर्सबद्दल चौकशी केली होती, त्याबद्दल मनःपूर्वक धन्यवाद! 💻✨" +
+            dateLine + "\n\n" +
+            "आपण आपल्या सोयीच्या वेळेनुसार सेंटरवर प्रत्यक्ष भेट देऊन आपला प्रवेश (Admission) व नियमित बॅचची वेळ लवकरात लवकर निश्चित करावी, ही नम्र विनंती. अधिक माहितीसाठी खालील नंबरवर संपर्क साधावा!\n\n" +
+            "*शुभेच्छुक:*\n" +
+            "🖥️ *वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन*\n" +
+            "📍 *टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर*\n" +
+            "🗺️ *सेंटर लोकेशन:* " + mapUrl + "\n" +
+            "📞 *9850195065 | 💬 WhatsApp: 8788042524*";
+
+  var waBase = "https:" + "https://wa.me" + "91";
+  window.open(waBase + item.mobile + "?text=" + encodeURIComponent(msg), "_blank");
+}
 
 </script>
 </body>
