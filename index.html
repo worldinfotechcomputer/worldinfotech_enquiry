@@ -1019,6 +1019,20 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
         <input type="date" id="fuNextDate">
       </div>
     </div>
+        <div class="form-group" style="margin-bottom:8px;">
+      <label style="color:#1e3a8a; font-size:0.82rem;">⚡ झटपट उत्तर निवडा (Quick Reply Dropdown):</label>
+      <select id="fuQuickReplySel" onchange="if(this.value) { document.getElementById('fuNote').value = this.value; }" style="background:#eff6ff; border-color:#93c5fd; font-weight:600;">
+        <option value="">-- तयार उत्तर निवडा किंवा खाली स्वतः टाईप करा --</option>
+        <option value="उद्या क्लासवर प्रत्यक्ष भेटायला येणार आहे.">🚶 उद्या क्लासवर प्रत्यक्ष भेटायला येणार आहे.</option>
+        <option value="सोमवारी प्रवेश (Admission) व फीस भरायला येणार आहे.">✅ सोमवारी प्रवेश (Admission) व फीस भरायला येणार आहे.</option>
+        <option value="पालकांशी (आई-वडिलांशी) चर्चा करून कळवतो असे सांगितले.">👨‍👩‍👦 पालकांशी चर्चा करून कळवतो असे सांगितले.</option>
+        <option value="पुढच्या आठवड्यात नवीन बॅचला प्रवेश घेणार आहे.">📅 पुढच्या आठवड्यात नवीन बॅचला प्रवेश घेणार आहे.</option>
+        <option value="फोन उचलला नाही (No Response) — पुन्हा कॉल करणे.">📵 फोन उचलला नाही — पुन्हा कॉल करणे.</option>
+        <option value="सध्या परीक्षा सुरू असल्याने परीक्षा झाल्यावर येणार आहे.">📚 परीक्षा झाल्यावर येणार आहे.</option>
+        <option value="प्रवेश निश्चित झाला (Joined).">🎉 प्रवेश निश्चित झाला (Joined).</option>
+      </select>
+    </div>
+
     <div class="form-group">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
         <label style="margin:0;">विद्यार्थ्याने काय सांगितले? (नवीन नोंद)</label>
@@ -1594,10 +1608,15 @@ function renderEnquiries() {
           <button class="btn btn-danger" onclick="deleteEnquiry('${item.id}')">🗑️</button>
         </div>
       </div>
-      <div class="timeline">
-        <strong>फॉलो-अप इतिहास:</strong>
-        ${(item.history || []).map(h => `<div class="timeline-entry">🕒 <b>${h.date}:</b> ${h.note}</div>`).join('')}
-      </div>
+              <details style="margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px;">
+          <summary style="cursor:pointer; font-weight:700; color:#1e3a8a; font-size:0.84rem; user-select:none;">
+            📜 फॉलो-अप इतिहास (${(item.history || []).length} नोंदी) — पाहण्यासाठी क्लिक करा ▼
+          </summary>
+          <div class="timeline" style="margin-top:8px; padding-top:6px; border-top:1px dashed #cbd5e1;">
+            ${(item.history || []).slice().reverse().map(h => `<div class="timeline-entry">🕒 <b>${h.date}:</b> ${h.note}</div>`).join('')}
+          </div>
+        </details>
+
     </div>
   `).join('');
 }
