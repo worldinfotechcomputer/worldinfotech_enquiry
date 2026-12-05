@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+z<!DOCTYPE html>
 <html lang="mr">
 <head>
 <meta charset="UTF-8">
@@ -5120,6 +5120,125 @@ window.addEventListener('load', function() {
   setTimeout(beautifyEraTopButtons, 600);
 });
 
+// पायरी १: Full-Width International Layout + 4 Themes Switcher + ERA आडवा बार व Search Clear
+(function initStep1ProUI() {
+  // १) पूर्ण स्क्रीन रुंदी व ४ थीम्ससाठी CSS जोडणे
+  var style = document.createElement('style');
+  style.id = 'proSaaSThemeStyle';
+  style.innerHTML = `
+    .container, .main-container, #mainApp { max-width: 98% !important; width: 98% !important; margin: 10px auto !important; }
+    body.theme-dark { background: #0f172a !important; color: #f1f5f9 !important; }
+    body.theme-dark .card, body.theme-dark .enquiry-item, body.theme-dark .modal-content { background: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+    body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; }
+    body.theme-royal { background: #ecfdf5 !important; }
+    body.theme-royal header, body.theme-royal .top-header { background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #b45309 100%) !important; }
+    body.theme-royal .card, body.theme-royal .enquiry-item { border-top: 3px solid #d97706 !important; background: #ffffff !important; }
+    body.theme-bw { background: #f4f4f5 !important; color: #09090b !important; filter: grayscale(100%); }
+    body.theme-bw .card, body.theme-bw .enquiry-item { background: #ffffff !important; border: 1.5px solid #18181b !important; box-shadow: none !important; }
+  `;
+  document.head.appendChild(style);
+
+  // २) जतन केलेली थीम लागू करणे
+  var savedTheme = localStorage.getItem('appProTheme') || 'light';
+  window.applyAppProTheme = function(t) {
+    document.body.classList.remove('theme-dark', 'theme-royal', 'theme-bw');
+    if (t === 'dark') document.body.classList.add('theme-dark');
+    if (t === 'royal') document.body.classList.add('theme-royal');
+    if (t === 'bw') document.body.classList.add('theme-bw');
+    localStorage.setItem('appProTheme', t);
+    var sel = document.getElementById('proThemeSelector');
+    if (sel) sel.value = t;
+  };
+  applyAppProTheme(savedTheme);
+
+  // ३) वरच्या हेडरमध्ये 4 Themes Switcher जोडणे व ERA बार सजवणे
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      // हेडरमध्ये थीम ड्रॉपडाउन जोडणे
+      var logoutBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+        return (b.innerText || '').includes('लॉगआऊट') || (b.innerText || '').includes('Logout');
+      });
+      if (logoutBtn && logoutBtn.parentElement && !document.getElementById('proThemeSelector')) {
+        var sel = document.createElement('select');
+        sel.id = 'proThemeSelector';
+        sel.style.cssText = 'padding:6px 10px; border-radius:8px; font-weight:700; font-size:0.8rem; border:1px solid #93c5fd; background:#ffffff; color:#0f172a; cursor:pointer;';
+        sel.innerHTML =
+          '<option value="light">☀️ Corporate Light</option>' +
+          '<option value="dark">🌙 Midnight Dark</option>' +
+          '<option value="royal">🎨 Royal Emerald</option>' +
+          '<option value="bw">⬛ Black & White</option>';
+        sel.value = localStorage.getItem('appProTheme') || 'light';
+        sel.onchange = function() { applyAppProTheme(this.value); };
+        logoutBtn.parentElement.insertBefore(sel, logoutBtn);
+      }
+
+      // ERA वरच्या बटणांची आडवी सुंदर रांग व सर्च बॉक्समध्ये '✖ साफ करा'
+      var tab = document.getElementById('tabERA');
+      if (!tab) return;
+
+      var eraTitle = Array.from(tab.querySelectorAll('h2, h3, h4, div, p')).find(function(el) {
+        return el.children.length === 0 && (el.innerText || '').includes('MKCL ERA Credentials');
+      });
+      var uploadBtn = Array.from(tab.querySelectorAll('button, label')).find(function(el) {
+        return (el.innerText || '').includes('ERA Credentials अपलोड');
+      });
+
+      if (eraTitle && uploadBtn && uploadBtn.parentElement && !document.getElementById('eraProToolbarDone')) {
+        var btnBox = uploadBtn.parentElement;
+        if (eraTitle.parentElement) {
+          eraTitle.parentElement.style.display = 'flex';
+          eraTitle.parentElement.style.flexDirection = 'column';
+          eraTitle.parentElement.style.gap = '10px';
+          eraTitle.parentElement.style.width = '100%';
+        }
+        eraTitle.style.cssText = 'font-size:1.05rem; padding:8px 12px; background:linear-gradient(90deg,#ecfdf5,#eff6ff); border-left:4px solid #16a34a; border-radius:8px; margin:0; color:#0f172a;';
+
+        btnBox.id = 'eraProToolbarDone';
+        btnBox.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px; width:100%; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid #cbd5e1;';
+        Array.from(btnBox.children).forEach(function(b) {
+          b.style.width = '100%';
+          b.style.margin = '0';
+          b.style.padding = '8px 10px';
+          b.style.borderRadius = '8px';
+          b.style.fontWeight = '700';
+          b.style.fontSize = '0.8rem';
+          b.style.display = 'flex';
+          b.style.alignItems = 'center';
+          b.style.justifyContent = 'center';
+          b.style.gap = '5px';
+        });
+      }
+
+      // सर्च बॉक्समध्ये '✖ साफ करा' बटण जोडणे
+      var searchInp = Array.from(tab.querySelectorAll('input[type="text"], input[type="search"]')).find(function(inp) {
+        return (inp.placeholder || '').includes('Learner Code') || (inp.placeholder || '').includes('विद्यार्थ्याचे नाव');
+      });
+      if (searchInp && !document.getElementById('eraClearSearchBtn')) {
+        var wrap = document.createElement('div');
+        wrap.style.cssText = 'position:relative; width:100%;';
+        searchInp.parentNode.insertBefore(wrap, searchInp);
+        wrap.appendChild(searchInp);
+        searchInp.style.paddingRight = '85px';
+
+        var clr = document.createElement('button');
+        clr.id = 'eraClearSearchBtn';
+        clr.type = 'button';
+        clr.innerText = '✖ साफ करा';
+        clr.style.cssText = 'position:absolute; right:8px; top:50%; transform:translateY(-50%); background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; border-radius:6px; padding:4px 9px; font-size:0.76rem; font-weight:700; cursor:pointer; display:' + (searchInp.value ? 'inline-block' : 'none') + ';';
+        clr.onclick = function() {
+          searchInp.value = '';
+          clr.style.display = 'none';
+          searchInp.dispatchEvent(new Event('input', { bubbles: true }));
+          searchInp.dispatchEvent(new Event('keyup', { bubbles: true }));
+        };
+        searchInp.addEventListener('input', function() {
+          clr.style.display = this.value.trim() ? 'inline-block' : 'none';
+        });
+        wrap.appendChild(clr);
+      }
+    }, 700);
+  });
+})();
 
 
 
