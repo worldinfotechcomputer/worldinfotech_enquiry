@@ -5026,6 +5026,60 @@ function sendWhatsapp(id) {
   window.open("https://whatsapp.com" + phone + "&text=" + encodeURIComponent(msg), "_blank");
 }
 window.sendWhatsApp = sendWhatsapp;
+// ERA व विद्यार्थी विभागाला स्वच्छ List View (यादी) मध्ये दाखवणे + Card/List स्विच बटण
+var isEraCompactList = true; // डीफॉल्ट स्वच्छ यादी (List View) ठेवण्यासाठी true
+
+function applyEraListViewStyle() {
+  var tab = document.getElementById('tabERA');
+  if (!tab) return;
+
+  // वरती List / Card स्विच बटण जोडणे (नसल्यास)
+  var selectAllChk = tab.querySelector('#selectAllEraChk, input[type="checkbox"]');
+  if (selectAllChk && selectAllChk.parentElement && !document.getElementById('eraViewToggleBtn')) {
+    var btn = document.createElement('button');
+    btn.id = 'eraViewToggleBtn';
+    btn.type = 'button';
+    btn.style.cssText = 'margin-left:10px; background:#0f5e78; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:0.78rem; font-weight:700; cursor:pointer;';
+    btn.innerText = isEraCompactList ? '🗂️ Card View करा' : '📋 List View करा';
+    btn.onclick = function() {
+      isEraCompactList = !isEraCompactList;
+      btn.innerText = isEraCompactList ? '🗂️ Card View करा' : '📋 List View करा';
+      applyEraListViewStyle();
+    };
+    selectAllChk.parentElement.appendChild(btn);
+  }
+
+  // प्रत्येक विद्यार्थी आयटमला स्वच्छ ओळीत (List Row) बसवणे
+  var cards = tab.querySelectorAll('.enquiry-item, .student-card, .era-card');
+  cards.forEach(function(card, idx) {
+    if (isEraCompactList) {
+      card.style.margin = '0';
+      card.style.padding = '8px 12px';
+      card.style.borderRadius = '0';
+      card.style.border = 'none';
+      card.style.borderBottom = '1px solid #cbd5e1';
+      card.style.boxShadow = 'none';
+      card.style.background = (idx % 2 === 0) ? '#ffffff' : '#f8fafc';
+    } else {
+      card.style.margin = '';
+      card.style.padding = '';
+      card.style.borderRadius = '';
+      card.style.border = '';
+      card.style.borderBottom = '';
+      card.style.boxShadow = '';
+      card.style.background = '';
+    }
+  });
+}
+
+// यादी लोड किंवा फिल्टर झाल्यावर आपोआप List View लागू करणे
+window.addEventListener('load', function() {
+  var tab = document.getElementById('tabERA');
+  if (!tab) return;
+  setTimeout(applyEraListViewStyle, 800);
+  var obs = new MutationObserver(function() { applyEraListViewStyle(); });
+  obs.observe(tab, { childList: true, subtree: true });
+});
 
 
 
