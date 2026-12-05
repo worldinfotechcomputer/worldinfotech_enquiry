@@ -450,22 +450,22 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
           <div class="tab" onclick="filterList('joined', this)">✅ Joined</div>
         </div>
         <input type="text" id="searchInput" onkeyup="renderEnquiries()" placeholder="🔍 विद्यार्थ्याचे नाव, मोबाईल नंबर किंवा कोर्स शोधा...">
-            <!-- MKCL SOLAR स्टाईल आडवा फिल्टर बार -->
+               <!-- MKCL SOLAR स्टाईल आडवा फिल्टर व सॉर्टिंग बार -->
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:flex-end; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1;">
-      <div style="flex:1; min-width:130px;">
+      <div style="flex:1; min-width:120px;">
         <label style="display:block; font-size:0.75rem; font-weight:700; color:#475569; margin-bottom:4px;">Select Year (वर्ष)</label>
-        <select id="enqYearFilter" style="width:100%; padding:8px 10px; border:1px solid #94a3b8; border-radius:6px; font-weight:600; background:#fff;">
-          <option value="">-- सर्व वर्ष (All) --</option>
+        <select id="enqYearFilter" onchange="renderEnquiries()" style="width:100%; padding:8px 10px; border:1px solid #94a3b8; border-radius:6px; font-weight:600; background:#fff;">
+          <option value="">-- सर्व वर्ष --</option>
           <option value="2025">2025</option>
           <option value="2026">2026</option>
           <option value="2027">2027</option>
         </select>
       </div>
 
-      <div style="flex:1; min-width:140px;">
+      <div style="flex:1; min-width:135px;">
         <label style="display:block; font-size:0.75rem; font-weight:700; color:#475569; margin-bottom:4px;">Select Month (महिना)</label>
-        <select id="enqMonthFilter" style="width:100%; padding:8px 10px; border:1px solid #94a3b8; border-radius:6px; font-weight:600; background:#fff;">
-          <option value="">-- सर्व महिने (All) --</option>
+        <select id="enqMonthFilter" onchange="renderEnquiries()" style="width:100%; padding:8px 10px; border:1px solid #94a3b8; border-radius:6px; font-weight:600; background:#fff;">
+          <option value="">-- सर्व महिने --</option>
           <option value="01">January (जानेवारी)</option>
           <option value="02">February (फेब्रुवारी)</option>
           <option value="03">March (मार्च)</option>
@@ -481,55 +481,30 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
         </select>
       </div>
 
-      <div style="flex:1; min-width:145px;">
+      <div style="flex:1; min-width:140px;">
         <label style="display:block; font-size:0.75rem; font-weight:700; color:#475569; margin-bottom:4px;">Select Date (तारीख)</label>
-        <input type="date" id="enqDateFilter" style="width:100%; padding:7px 10px; border:1px solid #94a3b8; border-radius:6px; font-weight:600; background:#fff;">
+        <input type="date" id="enqDateFilter" onchange="renderEnquiries()" style="width:100%; padding:7px 10px; border:1px solid #94a3b8; border-radius:6px; font-weight:600; background:#fff;">
+      </div>
+
+      <div style="flex:1; min-width:165px;">
+        <label style="display:block; font-size:0.75rem; font-weight:700; color:#1e3a8a; margin-bottom:4px;">क्रमवारी (Sort Order)</label>
+        <select id="enqSortOrder" onchange="renderEnquiries()" style="width:100%; padding:8px 10px; border:1px solid #93c5fd; border-radius:6px; font-weight:600; background:#eff6ff; color:#1e3a8a;">
+          <option value="newest">🔽 नवीन ते जुने (Newest First)</option>
+          <option value="oldest">🔼 जुने ते नवीन (Oldest First)</option>
+          <option value="followup">⏰ फॉलो-अप तारखेनुसार (Next Date)</option>
+        </select>
       </div>
 
       <div style="display:flex; gap:8px; align-items:center;">
-        <button type="button" onclick="renderEnquiries()" style="background:#0f5e78; color:#fff; border:none; padding:9px 18px; border-radius:6px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+        <button type="button" onclick="renderEnquiries()" style="background:#0f5e78; color:#fff; border:none; padding:9px 16px; border-radius:6px; font-weight:700; cursor:pointer;">
           🔍 Search
         </button>
         <button type="button" onclick="clearEnquiryFilters()" style="background:#fff; color:#b45309; border:1px solid #f59e0b; padding:8px 14px; border-radius:6px; font-weight:700; cursor:pointer;">
-          🔄 Clear
+          🔄 फिल्टर साफ करा
         </button>
       </div>
     </div>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center;">
-      <select id="enqYearFilter" onchange="renderEnquiries()" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; font-weight:600; background:#f8fafc;">
-        <option value="">📅 सर्व वर्ष (All Years)</option>
-        <option value="2025">2025</option>
-        <option value="2026" selected>2026</option>
-        <option value="2027">2027</option>
-      </select>
-
-      <select id="enqMonthFilter" onchange="renderEnquiries()" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; font-weight:600; background:#f8fafc;">
-        <option value="">🗓️ सर्व महिने (All Months)</option>
-        <option value="01">जानेवारी (Jan)</option>
-        <option value="02">फेब्रुवारी (Feb)</option>
-        <option value="03">मार्च (Mar)</option>
-        <option value="04">एप्रिल (Apr)</option>
-        <option value="05">मे (May)</option>
-        <option value="06">जून (Jun)</option>
-        <option value="07">जुलै (Jul)</option>
-        <option value="08">ऑगस्ट (Aug)</option>
-        <option value="09">सप्टेंबर (Sep)</option>
-        <option value="10">ऑक्टोबर (Oct)</option>
-        <option value="11">नोव्हेंबर (Nov)</option>
-        <option value="12">डिसेंबर (Dec)</option>
-      </select>
-
-      <input type="date" id="enqDateFilter" onchange="renderEnquiries()" title="विशिष्ट तारीख निवडा" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px; font-weight:600; background:#f8fafc;">
-
-      <select id="enqSortOrder" onchange="renderEnquiries()" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; font-weight:600; background:#eff6ff; color:#1e3a8a;">
-        <option value="newest">🔽 नवीन ते जुने (Newest First)</option>
-        <option value="oldest">🔼 जुने ते नवीन (Oldest First)</option>
-        <option value="followup">⏰ फॉलो-अप तारखेनुसार (Next Date)</option>
-      </select>
-
-      <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:0.82rem;" onclick="document.getElementById('enqYearFilter').value=''; document.getElementById('enqMonthFilter').value=''; document.getElementById('enqDateFilter').value=''; document.getElementById('searchInput').value=''; renderEnquiries();">🔄 फिल्टर साफ करा</button>
-    </div>
 
       </div>
       <div id="enquiryList"></div>
@@ -4353,6 +4328,98 @@ function renderEnquiries() {
 
 
 
+function clearEnquiryFilters() {
+  if (document.getElementById('enqYearFilter')) document.getElementById('enqYearFilter').value = "";
+  if (document.getElementById('enqMonthFilter')) document.getElementById('enqMonthFilter').value = "";
+  if (document.getElementById('enqDateFilter')) document.getElementById('enqDateFilter').value = "";
+  if (document.getElementById('enqSortOrder')) document.getElementById('enqSortOrder').value = "newest";
+  if (document.getElementById('searchInput')) document.getElementById('searchInput').value = "";
+  renderEnquiries();
+}
+
+function getEnquiryIsoDate(item) {
+  if (item.nextDate && item.nextDate.length >= 10) return item.nextDate.slice(0, 10);
+  if (item.createdAt && item.createdAt.length >= 10) return item.createdAt.slice(0, 10);
+  if (item.history && item.history[0] && item.history[0].date) {
+    var m = item.history[0].date.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return m[3] + "-" + m[2].padStart(2, '0') + "-" + m[1].padStart(2, '0');
+  }
+  return "";
+}
+
+function renderEnquiries() {
+  var q = (document.getElementById('searchInput') ? document.getElementById('searchInput').value : "").toLowerCase();
+  var yr = document.getElementById('enqYearFilter') ? document.getElementById('enqYearFilter').value : "";
+  var mo = document.getElementById('enqMonthFilter') ? document.getElementById('enqMonthFilter').value : "";
+  var dt = document.getElementById('enqDateFilter') ? document.getElementById('enqDateFilter').value : "";
+  var sortOrd = document.getElementById('enqSortOrder') ? document.getElementById('enqSortOrder').value : "newest";
+  var today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+
+  var filtered = allEnquiries.filter(function(item) {
+    var matchText = (item.name || '').toLowerCase().includes(q) ||
+                    (item.mobile || '').includes(q) ||
+                    (item.course || '').toLowerCase().includes(q);
+    if (!matchText) return false;
+
+    if (currentFilter === 'new_online' && !item.isNewOnline) return false;
+    if (currentFilter === 'today' && !(item.nextDate === today && item.status !== 'Joined')) return false;
+    if (currentFilter === 'demo' && item.status !== 'Demo Booked') return false;
+    if (currentFilter === 'joined' && item.status !== 'Joined') return false;
+
+    var iso = getEnquiryIsoDate(item);
+    if (dt) return iso === dt;
+    if (yr && !iso.startsWith(yr)) return false;
+    if (mo && iso.slice(5, 7) !== mo) return false;
+
+    return true;
+  });
+
+  if (sortOrd === 'oldest') {
+    filtered = filtered.slice().reverse();
+  } else if (sortOrd === 'followup') {
+    filtered = filtered.slice().sort(function(a, b) {
+      return (a.nextDate || '9999-12-31').localeCompare(b.nextDate || '9999-12-31');
+    });
+  }
+
+  var listEl = document.getElementById('enquiryList');
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="text-align:center; padding:26px; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; color:#64748b;">' +
+      '<strong>No Data Available</strong><br><span style="font-size:0.85rem;">निवडलेल्या वर्ष, महिना किंवा तारखेमध्ये कोणतीही एन्क्वायरी आढळली नाही.</span>' +
+    '</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(function(item) {
+    return '<div class="enquiry-item">' +
+      '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+        '<div>' +
+          '<strong style="font-size:1.1rem;">' + item.name + '</strong> ' +
+          (item.isNewOnline ? '<span class="tag tag-new">🔴 नवीन ऑनलाइन</span> ' : '') +
+          '<span class="tag tag-online">' + (item.status || 'Interested') + '</span>' +
+          '<div style="font-size:0.85rem; color:#475569; margin-top:4px;">📞 <b>' + item.mobile + '</b> | 📚 <b>' + item.course + '</b> | 📍 ' + (item.area || '-') + ' (' + (item.edu || '-') + ')</div>' +
+          '<div style="font-size:0.85rem; color:#15803d; margin-top:2px;">🎁 मोफत कोर्स: <b>' + (item.freeCourse || '-') + '</b> | 📅 पुढील तारीख: <b>' + (item.nextDate || '-') + '</b></div>' +
+        '</div>' +
+        '<div style="display:flex; gap:6px; align-items:flex-start;">' +
+          '<a href="tel:' + item.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
+          '<button class="btn btn-success" onclick="sendWhatsapp(\'' + item.id + '\')">💬 WhatsApp</button>' +
+          '<button class="btn btn-primary" onclick="openFollowupModal(\'' + item.id + '\')">📋 फॉलो-अप अपडेट</button>' +
+          '<button class="btn btn-danger" onclick="deleteEnquiry(\'' + item.id + '\')">🗑️</button>' +
+        '</div>' +
+      '</div>' +
+      '<details style="margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px;">' +
+        '<summary style="cursor:pointer; font-weight:700; color:#1e3a8a; font-size:0.84rem; user-select:none;">' +
+          '📜 फॉलो-अप इतिहास (' + (item.history || []).length + ' नोंदी) — पाहण्यासाठी क्लिक करा ▼' +
+        '</summary>' +
+        '<div class="timeline" style="margin-top:8px; padding-top:6px; border-top:1px dashed #cbd5e1;">' +
+          (item.history || []).slice().reverse().map(function(h) {
+            return '<div class="timeline-entry">🕒 <b>' + h.date + ':</b> ' + h.note + '</div>';
+          }).join('') +
+        '</div>' +
+      '</details>' +
+    '</div>';
+  }).join('');
+}
 
 
 
