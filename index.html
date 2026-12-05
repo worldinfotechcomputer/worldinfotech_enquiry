@@ -4067,28 +4067,26 @@ document.addEventListener('input', function(e) {
 
 
 
-// Firebase मधून सर्व एन्क्वायरीज थेट वाचून स्क्रीनवर दाखवणे
-function forceSyncEnquiries() {
+// जुन्या loadEnquiries ला ओव्हरराईड करून सर्व एन्क्वायरीज (३०-४०+) एकाच वेळी स्क्रीनवर आणणे
+function loadEnquiries() {
   if (typeof db === 'undefined') return;
+  db.ref('enquiries').off();
   db.ref('enquiries').on('value', function(snap) {
-    var list = [];
+    allEnquiries = [];
     snap.forEach(function(child) {
-      var v = child.val();
-      if (v && v.name) {
-        v.id = child.key;
-        list.unshift(v);
+      var val = child.val();
+      if (val && val.name) {
+        allEnquiries.unshift(Object.assign({ id: child.key }, val));
       }
     });
-    allEnquiries = list;
     if (typeof updateStats === 'function') updateStats();
     if (typeof renderEnquiries === 'function') renderEnquiries();
   });
 }
 
 window.addEventListener('load', function() {
-  setTimeout(forceSyncEnquiries, 1200);
+  setTimeout(loadEnquiries, 1000);
 });
-
 
 
 
