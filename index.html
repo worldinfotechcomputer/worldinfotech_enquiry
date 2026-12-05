@@ -5080,6 +5080,45 @@ window.addEventListener('load', function() {
   var obs = new MutationObserver(function() { applyEraListViewStyle(); });
   obs.observe(tab, { childList: true, subtree: true });
 });
+// गोल केलेल्या ERA टॉप बटणांना सुंदर, समान आकाराच्या ग्रिडमध्ये सजवणे
+function beautifyEraTopButtons() {
+  var tab = document.getElementById('tabERA');
+  if (!tab) return;
+
+  var targetBtn = Array.from(tab.querySelectorAll('button, label')).find(function(el) {
+    return (el.innerText || '').includes('ERA Credentials अपलोड');
+  });
+  if (!targetBtn || !targetBtn.parentElement) return;
+
+  var box = targetBtn.parentElement;
+  box.style.display = 'grid';
+  box.style.gridTemplateColumns = 'repeat(auto-fit, minmax(185px, 1fr))';
+  box.style.gap = '10px';
+  box.style.background = '#f8fafc';
+  box.style.padding = '12px';
+  box.style.borderRadius = '12px';
+  box.style.border = '1px solid #cbd5e1';
+  box.style.marginBottom = '14px';
+
+  Array.from(box.children).forEach(function(item) {
+    item.style.width = '100%';
+    item.style.margin = '0';
+    item.style.padding = '10px 12px';
+    item.style.borderRadius = '8px';
+    item.style.fontWeight = '700';
+    item.style.fontSize = '0.84rem';
+    item.style.display = 'flex';
+    item.style.alignItems = 'center';
+    item.style.justifyContent = 'center';
+    item.style.gap = '6px';
+    item.style.boxShadow = '0 2px 4px rgba(15, 23, 42, 0.06)';
+    item.style.transition = 'transform 0.15s ease';
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(beautifyEraTopButtons, 600);
+});
 
 
 
