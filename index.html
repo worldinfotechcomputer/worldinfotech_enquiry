@@ -1075,19 +1075,25 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
         <input type="date" id="fuNextDate">
       </div>
     </div>
-        <div class="form-group" style="margin-bottom:8px;">
-      <label style="color:#1e3a8a; font-size:0.82rem;">⚡ झटपट उत्तर निवडा (Quick Reply Dropdown):</label>
+            <div class="form-group" style="margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <label style="color:#1e3a8a; font-size:0.82rem; margin:0;">⚡ झटपट उत्तर निवडा (Quick Reply Dropdown):</label>
+        <button type="button" onclick="toggleQuickReplyManager()" style="background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd; border-radius:6px; padding:2px 8px; font-size:0.75rem; font-weight:700; cursor:pointer;">✏️ यादी बदला (Add/Remove)</button>
+      </div>
       <select id="fuQuickReplySel" onchange="if(this.value) { document.getElementById('fuNote').value = this.value; }" style="background:#eff6ff; border-color:#93c5fd; font-weight:600;">
         <option value="">-- तयार उत्तर निवडा किंवा खाली स्वतः टाईप करा --</option>
-        <option value="उद्या क्लासवर प्रत्यक्ष भेटायला येणार आहे.">🚶 उद्या क्लासवर प्रत्यक्ष भेटायला येणार आहे.</option>
-        <option value="सोमवारी प्रवेश (Admission) व फीस भरायला येणार आहे.">✅ सोमवारी प्रवेश (Admission) व फीस भरायला येणार आहे.</option>
-        <option value="पालकांशी (आई-वडिलांशी) चर्चा करून कळवतो असे सांगितले.">👨‍👩‍👦 पालकांशी चर्चा करून कळवतो असे सांगितले.</option>
-        <option value="पुढच्या आठवड्यात नवीन बॅचला प्रवेश घेणार आहे.">📅 पुढच्या आठवड्यात नवीन बॅचला प्रवेश घेणार आहे.</option>
-        <option value="फोन उचलला नाही (No Response) — पुन्हा कॉल करणे.">📵 फोन उचलला नाही — पुन्हा कॉल करणे.</option>
-        <option value="सध्या परीक्षा सुरू असल्याने परीक्षा झाल्यावर येणार आहे.">📚 परीक्षा झाल्यावर येणार आहे.</option>
-        <option value="प्रवेश निश्चित झाला (Joined).">🎉 प्रवेश निश्चित झाला (Joined).</option>
       </select>
+
+      <!-- तयार वाक्ये जोडण्याचा व काढण्याचा छोटा बॉक्स -->
+      <div id="quickReplyMgrBox" style="display:none; margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="text" id="newQuickReplyInput" placeholder="नवीन तयार वाक्य येथे टाईप करा..." style="flex:1; padding:6px 8px; border:1px solid #94a3b8; border-radius:6px; font-size:0.82rem;">
+          <button type="button" onclick="addCustomQuickReply()" style="background:#16a34a; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-weight:700; font-size:0.8rem; cursor:pointer;">➕ जोडा</button>
+        </div>
+        <div id="quickReplyDeleteList" style="max-height:130px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
     </div>
+
 
     <div class="form-group">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
@@ -4424,10 +4430,103 @@ function renderEnquiries() {
 
 
 
+// कोणत्याही विद्यार्थ्याचे हिरवे WhatsApp बटण १००% चालवण्यासाठी खात्रीशीर कोड
+function sendWhatsapp(id) {
+  var item = (allEnquiries || []).find(function(x) { return x.id === id; });
+  if (!item) return alert("विद्यार्थ्याची माहिती सापडली नाही!");
+
+  var phone = (item.mobile || "").replace(/\D/g, "").slice(-10);
+  if (phone.length !== 10) return alert("विद्यार्थ्याचा १० अंकी मोबाईल नंबर उपलब्ध नाही!");
+
+  var cName = (typeof centerSettings !== 'undefined' && centerSettings.name) ? centerSettings.name : "वर्ल्ड इन्फोटेक कॉम्प्युटर एज्युकेशन";
+  var cAddr = (typeof centerSettings !== 'undefined' && centerSettings.address) ? centerSettings.address : "टि.व्ही. सेंटर चौक, छत्रपती संभाजीनगर";
+  var cPhone = (typeof centerSettings !== 'undefined' && centerSettings.phone) ? centerSettings.phone : "9850195065 / 8788042524";
+
+  var msg = "*नमस्कार " + item.name + ",* 🙏\n\n" +
+            "आपण *" + cName + "* येथे *" + (item.course || "संगणक कोर्स") + "* साठी चौकशी (Enquiry) केल्याबद्दल धन्यवाद! 🎓\n" +
+            ((item.freeCourse && item.freeCourse !== "-") ? "🎁 आपल्यासाठी विशेष मोफत कोर्स: *" + item.freeCourse + "*\n" : "") +
+            (item.nextDate ? "📅 आपली पुढील भेट / फॉलो-अप तारीख: *" + item.nextDate + "*\n" : "") +
+            "\nकोर्सची फीस, बॅचच्या वेळा किंवा प्रवेशासाठी (Admission) आजच भेट द्या किंवा रिप्लाय करा.\n\n" +
+            "*धन्यवाद,* \n*" + cName + "*\n" +
+            "📞 *संपर्क:* " + cPhone + "\n" +
+            "📍 *पत्ता:* " + cAddr;
+
+  var waUrl = "https://whatsapp.com" + phone + "&text=" + encodeURIComponent(msg);
+  window.open(waUrl, "_blank");
+}
 
 
 
 
+// सानुकूल झटपट उत्तरे (Custom Quick Replies) व्यवस्थापित करणे
+var defaultQuickReplies = [
+  "🚶 उद्या क्लासवर प्रत्यक्ष भेटायला येणार आहे.",
+  "✅ सोमवारी प्रवेश (Admission) व फीस भरायला येणार आहे.",
+  "👨‍👩‍👦 पालकांशी (आई-वडिलांशी) चर्चा करून कळवतो असे सांगितले.",
+  "📅 पुढच्या आठवड्यात नवीन बॅचला प्रवेश घेणार आहे.",
+  "📵 फोन उचलला नाही (No Response) — पुन्हा कॉल करणे.",
+  "📚 सध्या परीक्षा सुरू असल्याने परीक्षा झाल्यावर येणार आहे.",
+  "🎉 प्रवेश निश्चित झाला (Joined)."
+];
+var customQuickReplies = defaultQuickReplies.slice();
+
+function renderQuickReplyOptions() {
+  var sel = document.getElementById('fuQuickReplySel');
+  if (sel) {
+    sel.innerHTML = '<option value="">-- तयार उत्तर निवडा किंवा खाली स्वतः टाईप करा --</option>' +
+      customQuickReplies.map(function(txt) {
+        var cleanVal = txt.replace(/^[^\w\u0900-\u097F]+/, '').trim();
+        return '<option value="' + cleanVal.replace(/"/g, '&quot;') + '">' + txt + '</option>';
+      }).join('');
+  }
+  var delList = document.getElementById('quickReplyDeleteList');
+  if (delList) {
+    delList.innerHTML = customQuickReplies.map(function(txt, idx) {
+      return '<div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:4px 8px; border:1px solid #e2e8f0; border-radius:5px; font-size:0.78rem;">' +
+        '<span>' + txt + '</span>' +
+        '<button type="button" onclick="removeCustomQuickReply(' + idx + ')" style="background:#fee2e2; color:#dc2626; border:none; border-radius:4px; padding:2px 6px; font-weight:700; cursor:pointer;">✖ काढा</button>' +
+      '</div>';
+    }).join('');
+  }
+}
+
+function toggleQuickReplyManager() {
+  var box = document.getElementById('quickReplyMgrBox');
+  if (!box) return;
+  box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+  renderQuickReplyOptions();
+}
+
+function addCustomQuickReply() {
+  var inp = document.getElementById('newQuickReplyInput');
+  var val = (inp ? inp.value : "").trim();
+  if (!val) return alert("कृपया आधी नवीन वाक्य टाईप करा!");
+  customQuickReplies.push("💬 " + val);
+  inp.value = "";
+  if (typeof db !== 'undefined') db.ref('settings/quickReplies').set(customQuickReplies);
+  renderQuickReplyOptions();
+}
+
+function removeCustomQuickReply(idx) {
+  customQuickReplies.splice(idx, 1);
+  if (typeof db !== 'undefined') db.ref('settings/quickReplies').set(customQuickReplies);
+  renderQuickReplyOptions();
+}
+
+window.addEventListener('load', function() {
+  setTimeout(function() {
+    if (typeof db !== 'undefined') {
+      db.ref('settings/quickReplies').on('value', function(snap) {
+        if (snap.exists() && Array.isArray(snap.val())) {
+          customQuickReplies = snap.val();
+        }
+        renderQuickReplyOptions();
+      });
+    } else {
+      renderQuickReplyOptions();
+    }
+  }, 1000);
+});
 
 
 
