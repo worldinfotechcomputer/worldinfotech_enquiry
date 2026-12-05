@@ -3914,19 +3914,22 @@ window.addEventListener('DOMContentLoaded', function() {
   document.body.appendChild(btn);
 });
 
-// ऑफलाइन मराठी फोनेटिक रूपांतरण (१००% खात्रीशीर बॅकअप)
+// झटपट (0ms Instant) ऑफलाइन मराठी फोनेटिक रूपांतरण इंजिन
 function offlineEngToMarathi(w) {
   var dict = {
-    "mi":"मी","tu":"तू","to":"तो","ti":"ती","te":"ते","amhi":"आम्ही","tumhi":"तुम्ही",
+    "mi":"मी","tu":"तू","to":"तो","ti":"ती","te":"ते","amhi":"आम्ही","tumhi":"तुम्ही","tyani":"त्यांनी",
     "udya":"उद्या","aaj":"आज","kal":"काल","parva":"परवा","somvari":"सोमवारी","mangalvari":"मंगळवारी",
     "budhvari":"बुधवारी","guruvari":"गुरुवारी","shukravari":"शुक्रवारी","shanivari":"शनिवारी","ravivari":"रविवारी",
-    "yenar":"येणार","yeto":"येतो","yete":"येते","yetat":"येतात","aala":"आला","aali":"आली","aale":"आले",
-    "aahe":"आहे","aahet":"आहेत","nahi":"नाही","ho":"हो","kay":"काय","kadhi":"कधी","kuthe":"कुठे","kase":"कसे",
-    "fees":"फीस","fee":"फी","bharayla":"भरायला","bharli":"भरली","baki":"बाकी","purn":"पूर्ण","admission":"प्रवेश",
-    "pravesh":"प्रवेश","ghenar":"घेणार","ghetla":"घेतला","vichar":"विचार","karun":"करून","sangto":"सांगतो","sangte":"सांगते",
-    "phone":"फोन","call":"कॉल","kela":"केला","hota":"होता","hoti":"होती","sakali":"सकाळी","dupari":"दुपारी",
-    "sandhyakali":"संध्याकाळी","batch":"बॅच","time":"वेळ","vel":"वेळ","pan":"पण","ani":"आणि","ki":"की","tar":"तर",
-    "mahiti":"माहिती","dili":"दिली","ghari":"घरी","baba":"बाबा","aai":"आई","palak":"पालक","sobat":"सोबत","nantar":"नंतर"
+    "yenar":"येणार","yeto":"येतो","yete":"येते","yetat":"येतात","aala":"आला","aali":"आली","aale":"आले","aalo":"आलो",
+    "aahe":"आहे","aahet":"आहेत","nahi":"नाही","ho":"हो","kay":"काय","kadhi":"कधी","kuthe":"कुठे","kase":"कसे","ka":"का",
+    "fees":"फीस","fee":"फी","bharayla":"भरायला","bharli":"भरली","bharu":"भरू","baki":"बाकी","purn":"पूर्ण","hafta":"हप्ता",
+    "admission":"प्रवेश","pravesh":"प्रवेश","ghenar":"घेणार","ghetla":"घेतला","ghetli":"घेतली","ghyaycha":"घ्यायचा",
+    "vichar":"विचार","karun":"करून","sangto":"सांगतो","sangte":"सांगते","sangu":"सांगू","bole":"बोले","bolle":"बोलले",
+    "phone":"फोन","call":"कॉल","kela":"केला","keli":"केली","karu":"करू","hota":"होता","hoti":"होती","hote":"होते",
+    "sakali":"सकाळी","dupari":"दुपारी","sandhyakali":"संध्याकाळी","ratri":"रात्री","vel":"वेळ","time":"वेळ",
+    "batch":"बॅच","class":"क्लास","course":"कोर्स","mscit":"एमएस-सीआयटी","tally":"टॅली","excel":"एक्सेल",
+    "pan":"पण","ani":"आणि","ki":"की","tar":"तर","mhanun":"म्हणून","mahiti":"माहिती","dili":"दिली","dyaychi":"द्यायची",
+    "ghari":"घरी","baba":"बाबा","aai":"आई","palak":"पालक","sobat":"सोबत","nantar":"नंतर","lavkar":"लवकर","nakki":"नक्की"
   };
   if (dict[w]) return dict[w];
 
@@ -4003,26 +4006,13 @@ document.addEventListener('keyup', function(e) {
   if (match) {
     var engWord = match[1].toLowerCase();
     var spaceStr = match[2];
-    var apiUrl = ["https:", "", "https://google.com", "request?text="].join("/") +
-                 encodeURIComponent(engWord) + "&itc=mr-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8";
-
-    fetch(apiUrl)
-      .then(function(r) { return r.json(); })
-      .then(function(res) {
-        var marWord = (res && res[0] === "SUCCESS" && res[1] && res[1][0] && res[1][0][1] && res[1][0][1][0])
-                      ? res[1][0][1][0] : offlineEngToMarathi(engWord);
-        var newBefore = before.slice(0, before.length - match[0].length) + marWord + spaceStr;
-        el.value = newBefore + after;
-        el.selectionStart = el.selectionEnd = newBefore.length;
-      })
-      .catch(function() {
-        var marWord = offlineEngToMarathi(engWord);
-        var newBefore = before.slice(0, before.length - match[0].length) + marWord + spaceStr;
-        el.value = newBefore + after;
-        el.selectionStart = el.selectionEnd = newBefore.length;
-      });
+    var marWord = offlineEngToMarathi(engWord);
+    var newBefore = before.slice(0, before.length - match[0].length) + marWord + spaceStr;
+    el.value = newBefore + after;
+    el.selectionStart = el.selectionEnd = newBefore.length;
   }
 });
+
 
 </script>
 </body>
