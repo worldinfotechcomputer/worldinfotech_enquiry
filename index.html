@@ -3864,6 +3864,16 @@ function sendFollowupReminderWA() {
   var waBase = "https:" + "https://wa.me" + "91";
   window.open(waBase + item.mobile + "?text=" + encodeURIComponent(msg), "_blank");
 }
+function openFollowupModal(id) {
+  var item = allEnquiries.find(function(x) { return x.id === id; });
+  if (!item) return;
+  document.getElementById('fuId').value = id;
+  document.getElementById('fuStudentInfo').innerText = item.name + " (" + item.mobile + ") - " + item.course;
+  document.getElementById('fuStatus').value = item.status || "Interested";
+  document.getElementById('fuNextDate').value = item.nextDate || "";
+  document.getElementById('fuNote').value = "";
+  openModal('followupModal');
+}
 
 </script>
 </body>
