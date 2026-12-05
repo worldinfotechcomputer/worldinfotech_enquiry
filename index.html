@@ -4066,6 +4066,32 @@ document.addEventListener('input', function(e) {
 });
 
 
+
+// Firebase मधून सर्व एन्क्वायरीज थेट वाचून स्क्रीनवर दाखवणे
+function forceSyncEnquiries() {
+  if (typeof db === 'undefined') return;
+  db.ref('enquiries').on('value', function(snap) {
+    var list = [];
+    snap.forEach(function(child) {
+      var v = child.val();
+      if (v && v.name) {
+        v.id = child.key;
+        list.unshift(v);
+      }
+    });
+    allEnquiries = list;
+    if (typeof updateStats === 'function') updateStats();
+    if (typeof renderEnquiries === 'function') renderEnquiries();
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(forceSyncEnquiries, 1200);
+});
+
+
+
+
 </script>
 </body>
 </html>
