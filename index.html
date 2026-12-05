@@ -507,6 +507,39 @@ document.write('<script src="' + p1 + 'firebase-database-compat.js"><\/script>')
 
 
       </div>
+          <!-- एकापेक्षा जास्त एन्क्वायरी डिलीट व Firebase ऑटो-बॅकअप/रिस्टोअर बार -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; padding:10px 12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:8px;">
+      <label style="display:flex; align-items:center; gap:6px; font-weight:700; color:#881337; cursor:pointer; margin:0; font-size:0.86rem;">
+        <input type="checkbox" id="selectAllEnqChk" onchange="toggleSelectAllEnquiries(this.checked)" style="width:17px; height:17px; cursor:pointer;">
+        ☑️ सर्व एन्क्वायरीज निवडा (Select All)
+      </label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="bulkDeleteEnqBtn" onclick="bulkDeleteWithAutoBackup()" style="display:none; background:#dc2626; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:0.82rem; cursor:pointer;">
+          🗑️ निवडलेल्या डिलीट करा (<span id="selectedEnqCount">0</span>) [Auto-Backup सह]
+        </button>
+        <button type="button" onclick="openCloudBackupModal()" style="background:#1e3a8a; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:0.82rem; cursor:pointer;">
+          ♻️ Firebase बॅकअप / रिस्टोअर
+        </button>
+      </div>
+    </div>
+
+    <!-- Firebase क्लाउड बॅकअप व निवडक रिस्टोअर पॉपअप -->
+    <div id="cloudBackupModal" class="modal hidden">
+      <div class="modal-content" style="max-width:580px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:12px;">
+          <h3 style="margin:0; color:#1e3a8a;">☁️ Firebase क्लाउड बॅकअप व रिस्टोअर</h3>
+          <button type="button" onclick="document.getElementById('cloudBackupModal').classList.add('hidden')" style="background:none; border:none; font-size:1.3rem; cursor:pointer;">✖</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#eff6ff; padding:10px; border-radius:8px; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:0.83rem; color:#1e40af; font-weight:600;">सध्याच्या सर्व एन्क्वायरीजचा क्लाउड बॅकअप घ्या:</span>
+          <button type="button" onclick="saveManualCloudBackup()" style="background:#16a34a; color:#fff; border:none; padding:7px 12px; border-radius:6px; font-weight:700; font-size:0.82rem; cursor:pointer;">💾 आत्ता Firebase वर बॅकअप सेव्ह करा</button>
+        </div>
+        <div id="cloudBackupList" style="max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+          <p style="text-align:center; color:#64748b;">लोड होत आहे...</p>
+        </div>
+      </div>
+    </div>
+
       <div id="enquiryList"></div>
     </div>
 
@@ -4621,6 +4654,341 @@ function sendWhatsapp(id) {
   var waUrl = "https://whatsapp.com" + phone + "&text=" + encodeURIComponent(msg);
   window.open(waUrl, "_blank");
 }
+
+// भाग १: चेकबॉक्स, Auto-Backup सह डिलीट आणि निवडक Restore
+function updateSelectedEnqCount() {
+  var chks = document.querySelectorAll('.enq-row-chk:checked');
+  var btn = document.getElementById('bulkDeleteEnqBtn');
+  var cnt = document.getElementById('selectedEnqCount');
+  if (cnt) cnt.innerText = chks.length;
+  if (btn) btn.style.display = chks.length > 0 ? 'inline-block' : 'none';
+}
+
+function toggleSelectAllEnquiries(isChecked) {
+  document.querySelectorAll('.enq-row-chk').forEach(function(c) { c.checked = isChecked; });
+  updateSelectedEnqCount();
+}
+
+function bulkDeleteWithAutoBackup() {
+  var chks = Array.from(document.querySelectorAll('.enq-row-chk:checked'));
+  if (!chks.length) return alert("कृपया डिलीट करण्यासाठी किमान एक एन्क्वायरी निवडा!");
+
+  var idsToDelete = chks.map(function(c) { return c.value; });
+  var itemsToBackup = allEnquiries.filter(function(item) { return idsToDelete.indexOf(item.id) !== -1; });
+
+  if (!confirm("निवडलेल्या " + itemsToBackup.length + " एन्क्वायरीज डिलीट करण्यापूर्वी त्यांचा Auto-Backup Firebase वर व कॉम्प्युटरवर सेव्ह केला जाईल. पुढे जायचे का?")) return;
+
+  var nowStr = new Date().toLocaleString('mr-IN');
+  var isoStamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+  try {
+    var blob = new Blob([JSON.stringify(itemsToBackup, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "AutoBackup_Deleted_Enquiries_" + isoStamp + ".json";
+    a.click();
+  } catch (e) {}
+
+  db.ref('enquiries_backups').push({
+    createdAt: nowStr,
+    type: "Auto-Backup (Deleted " + itemsToBackup.length + " Enquiries)",
+    count: itemsToBackup.length,
+    items: itemsToBackup
+  }).then(function() {
+    var updates = {};
+    idsToDelete.forEach(function(id) { updates['enquiries/' + id] = null; });
+    return db.ref().update(updates);
+  }).then(function() {
+    if (document.getElementById('selectAllEnqChk')) document.getElementById('selectAllEnqChk').checked = false;
+    alert("✅ " + itemsToBackup.length + " एन्क्वायरीजचा Auto-Backup सेव्ह झाला आणि त्या डिलीट केल्या गेल्या!");
+  }).catch(function(err) {
+    alert("❌ एरर: " + err.message);
+  });
+}
+
+function saveManualCloudBackup() {
+  if (!allEnquiries || !allEnquiries.length) return alert("कोणतीही एन्क्वायरी उपलब्ध नाही!");
+  db.ref('enquiries_backups').push({
+    createdAt: new Date().toLocaleString('mr-IN'),
+    type: "Manual Full Backup (" + allEnquiries.length + " Enquiries)",
+    count: allEnquiries.length,
+    items: allEnquiries
+  }).then(function() {
+    alert("✅ संपूर्ण " + allEnquiries.length + " एन्क्वायरीजचा बॅकअप Firebase वर सेव्ह झाला!");
+    openCloudBackupModal();
+  });
+}
+
+var loadedBackupsMap = {};
+
+function openCloudBackupModal() {
+  var modal = document.getElementById('cloudBackupModal');
+  var listDiv = document.getElementById('cloudBackupList');
+  if (!modal || !listDiv) return;
+  modal.classList.remove('hidden');
+  listDiv.innerHTML = '<p style="text-align:center; color:#64748b;">लोड होत आहे...</p>';
+
+  db.ref('enquiries_backups').once('value', function(snap) {
+    var backups = [];
+    loadedBackupsMap = {};
+    snap.forEach(function(child) {
+      var obj = Object.assign({ key: child.key }, child.val());
+      loadedBackupsMap[child.key] = obj;
+      backups.unshift(obj);
+    });
+    if (!backups.length) {
+      listDiv.innerHTML = '<p style="text-align:center; color:#64748b; padding:16px;">कोणताही Firebase बॅकअप उपलब्ध नाही.</p>';
+      return;
+    }
+    listDiv.innerHTML = backups.map(function(b) {
+      return '<div style="padding:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+          '<div><div style="font-weight:700; font-size:0.86rem;">📦 ' + (b.type || 'Backup') + '</div>' +
+          '<div style="font-size:0.76rem; color:#475569;">🕒 ' + (b.createdAt || '-') + '</div></div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button type="button" onclick="toggleBackupItemsView(\'' + b.key + '\')" style="background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd; padding:5px 9px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">☑️ नावे निवडा</button>' +
+            '<button type="button" onclick="restoreCloudBackup(\'' + b.key + '\', false)" style="background:#16a34a; color:#fff; border:none; padding:5px 9px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">🔄 सर्व Restore</button>' +
+            '<button type="button" onclick="deleteCloudBackup(\'' + b.key + '\')" style="background:#fee2e2; color:#dc2626; border:none; padding:5px 8px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">🗑️</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="bkp_items_' + b.key + '" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;"></div>' +
+      '</div>';
+    }).join('');
+  });
+}
+
+function toggleBackupItemsView(backupKey) {
+  var box = document.getElementById('bkp_items_' + backupKey);
+  var b = loadedBackupsMap[backupKey];
+  if (!box || !b || !b.items) return;
+  box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+  if (box.style.display === 'none') return;
+
+  box.innerHTML = '<div style="max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; margin-bottom:8px;">' +
+    b.items.map(function(item, idx) {
+      return '<label style="display:flex; align-items:center; gap:8px; background:#fff; padding:5px 8px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.8rem; cursor:pointer; margin:0;">' +
+        '<input type="checkbox" class="bkp-sel-' + backupKey + '" value="' + idx + '">' +
+        '<span><b>' + (item.name || '-') + '</b> (' + (item.mobile || '-') + ') — ' + (item.course || '-') + '</span>' +
+      '</label>';
+    }).join('') +
+  '</div>' +
+  '<button type="button" onclick="restoreCloudBackup(\'' + backupKey + '\', true)" style="width:100%; background:#0f5e78; color:#fff; border:none; padding:7px; border-radius:6px; font-weight:700; font-size:0.82rem; cursor:pointer;">✅ निवडलेल्या एन्क्वायरीज Restore करा</button>';
+}
+
+function restoreCloudBackup(backupKey, onlySelected) {
+  var b = loadedBackupsMap[backupKey];
+  if (!b || !b.items) return;
+  var itemsToRestore = onlySelected
+    ? Array.from(document.querySelectorAll('.bkp-sel-' + backupKey + ':checked')).map(function(c) { return b.items[parseInt(c.value, 10)]; })
+    : b.items;
+  if (!itemsToRestore.length) return alert("कृपया किमान एक नाव निवडा!");
+  if (!confirm(itemsToRestore.length + " एन्क्वायरीज Restore करायच्या का?")) return;
+
+  var updates = {};
+  itemsToRestore.forEach(function(item) {
+    var targetId = item.id || db.ref('enquiries').push().key;
+    var clean = Object.assign({}, item);
+    delete clean.id;
+    updates['enquiries/' + targetId] = clean;
+  });
+  db.ref().update(updates).then(function() {
+    alert("✅ " + itemsToRestore.length + " एन्क्वायरीज Restore झाल्या!");
+    document.getElementById('cloudBackupModal').classList.add('hidden');
+  });
+}
+
+function deleteCloudBackup(backupKey) {
+  if (!confirm("हा बॅकअप डिलीट करायचा का?")) return;
+  db.ref('enquiries_backups/' + backupKey).remove().then(function() { openCloudBackupModal(); });
+}
+// भाग २: चेकबॉक्ससह पूर्ण renderEnquiries फंक्शन
+function renderEnquiries() {
+  var q = (document.getElementById('searchInput') ? document.getElementById('searchInput').value : "").toLowerCase();
+  var yr = document.getElementById('enqYearFilter') ? document.getElementById('enqYearFilter').value : "";
+  var mo = document.getElementById('enqMonthFilter') ? document.getElementById('enqMonthFilter').value : "";
+  var dt = document.getElementById('enqDateFilter') ? document.getElementById('enqDateFilter').value : "";
+  var sortOrd = document.getElementById('enqSortOrder') ? document.getElementById('enqSortOrder').value : "newest";
+  var today = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().slice(0, 10);
+
+  var filtered = allEnquiries.filter(function(item) {
+    var matchText = (item.name || '').toLowerCase().includes(q) || (item.mobile || '').includes(q) || (item.course || '').toLowerCase().includes(q);
+    if (!matchText) return false;
+    if (currentFilter === 'new_online' && !item.isNewOnline) return false;
+    if (currentFilter === 'today' && !(item.nextDate === today && item.status !== 'Joined')) return false;
+    if (currentFilter === 'demo' && item.status !== 'Demo Booked') return false;
+    if (currentFilter === 'joined' && item.status !== 'Joined') return false;
+
+    var iso = typeof getEnquiryIsoDate === 'function' ? getEnquiryIsoDate(item) : (item.nextDate || "");
+    if (dt) return iso === dt;
+    if (yr && !iso.startsWith(yr)) return false;
+    if (mo && iso.slice(5, 7) !== mo) return false;
+    return true;
+  });
+
+  if (sortOrd === 'oldest') filtered = filtered.slice().reverse();
+  else if (sortOrd === 'followup') filtered = filtered.slice().sort(function(a, b) { return (a.nextDate || '9999-12-31').localeCompare(b.nextDate || '9999-12-31'); });
+
+  var listEl = document.getElementById('enquiryList');
+  if (!filtered.length) {
+    listEl.innerHTML = '<div style="text-align:center; padding:26px; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1; color:#64748b;"><strong>No Data Available</strong><br><span style="font-size:0.85rem;">कोणतीही एन्क्वायरी आढळली नाही.</span></div>';
+    updateSelectedEnqCount();
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(function(item) {
+    var histHtml = (item.history || []).slice().reverse().map(function(h) {
+      return '<div class="timeline-entry">🕒 <b>' + h.date + ':</b> ' + h.note + '</div>';
+    }).join('');
+
+    return '<div class="enquiry-item">' +
+      '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+        '<div style="display:flex; gap:10px; align-items:flex-start;">' +
+          '<input type="checkbox" class="enq-row-chk" value="' + item.id + '" onchange="updateSelectedEnqCount()" style="width:18px; height:18px; margin-top:4px; cursor:pointer;">' +
+          '<div>' +
+            '<strong style="font-size:1.1rem;">' + item.name + '</strong> ' +
+            (item.isNewOnline ? '<span class="tag tag-new">🔴 नवीन ऑनलाइन</span> ' : '') +
+            '<span class="tag tag-online">' + (item.status || 'Interested') + '</span>' +
+            '<div style="font-size:0.85rem; color:#475569; margin-top:4px;">📞 <b>' + item.mobile + '</b> | 📚 <b>' + item.course + '</b> | 📍 ' + (item.area || '-') + ' (' + (item.edu || '-') + ')</div>' +
+            '<div style="font-size:0.85rem; color:#15803d; margin-top:2px;">🎁 मोफत कोर्स: <b>' + (item.freeCourse || '-') + '</b> | 📅 पुढील तारीख: <b>' + (item.nextDate || '-') + '</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex; gap:6px; align-items:flex-start;">' +
+          '<a href="tel:' + item.mobile + '" class="btn btn-outline">📞 कॉल</a>' +
+          '<button class="btn btn-success" onclick="sendWhatsapp(\'' + item.id + '\')">💬 WhatsApp</button>' +
+          '<button class="btn btn-primary" onclick="openFollowupModal(\'' + item.id + '\')">📋 फॉलो-अप अपडेट</button>' +
+          '<button class="btn btn-danger" onclick="deleteEnquiry(\'' + item.id + '\')">🗑️</button>' +
+        '</div>' +
+      '</div>' +
+      '<details style="margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px;">' +
+        '<summary style="cursor:pointer; font-weight:700; color:#1e3a8a; font-size:0.84rem; user-select:none;">📜 फॉलो-अप इतिहास (' + (item.history || []).length + ' नोंदी) — पाहण्यासाठी क्लिक करा ▼</summary>' +
+        '<div class="timeline" style="margin-top:8px; padding-top:6px; border-top:1px dashed #cbd5e1;">' + histHtml + '</div>' +
+      '</details>' +
+    '</div>';
+  }).join('');
+  updateSelectedEnqCount();
+}
+// दररोजचा संपूर्ण ॲप ऑटो-बॅकअप + फक्त शेवटचे ५ दिवसच सुरक्षित ठेवणे (Auto-Keep Last 5)
+function runDailyFullAutoBackup(reason) {
+  if (typeof db === 'undefined') return;
+  var d = new Date();
+  var dateKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0') + "-" + String(d.getDate()).padStart(2, '0');
+  var timeStr = d.toLocaleTimeString('mr-IN');
+
+  db.ref().once('value', function(snap) {
+    var fullData = snap.val();
+    if (!fullData) return;
+    delete fullData.daily_full_backups;
+    delete fullData.enquiries_backups;
+
+    db.ref('daily_full_backups/' + dateKey).set({
+      date: dateKey,
+      lastUpdated: dateKey + " " + timeStr,
+      trigger: reason || "Auto-Save",
+      enquiriesCount: (allEnquiries || []).length,
+      appData: fullData
+    }).then(function() {
+      // ५ दिवसांपेक्षा जुने बॅकअप आपोआप काढून फक्त ताजे ५ दिवसच ठेवणे
+      db.ref('daily_full_backups').orderByKey().once('value', function(bSnap) {
+        var keys = [];
+        bSnap.forEach(function(child) { keys.push(child.key); });
+        if (keys.length > 5) {
+          keys.slice(0, keys.length - 5).forEach(function(oldKey) {
+            db.ref('daily_full_backups/' + oldKey).remove();
+          });
+        }
+      });
+    });
+  });
+}
+
+// १) ब्राउझर टॅब बंद करताना किंवा लपवताना आपोआप बॅकअप घेणे
+window.addEventListener('beforeunload', function() {
+  runDailyFullAutoBackup("Window Closed");
+});
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'hidden') {
+    runDailyFullAutoBackup("Tab Hidden / Auto-Save");
+  }
+});
+
+// २) लॉगआऊट बटणावर क्लिक होताच आधी आजचा शेवटचा बॅकअप घेणे
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (btn && (btn.innerText.includes('लॉगआऊट') || btn.innerText.includes('Logout'))) {
+    runDailyFullAutoBackup("Logout Backup");
+  }
+});
+
+// ३) दर ५ मिनिटांनी आणि पेज उघडल्यावर १० सेकंदांनी आजच्या तारखेचा बॅकअप अपडेट ठेवणे
+setTimeout(function() { runDailyFullAutoBackup("Session Active"); }, 10000);
+setInterval(function() { runDailyFullAutoBackup("Auto 5-Min Sync"); }, 300000);
+
+// ४) कोणत्याही तारखेचा संपूर्ण ॲप डेटा Restore करणे
+function restoreFullDayBackup(dateKey) {
+  if (!confirm("⚠️ तारखेचा (" + dateKey + ") संपूर्ण ॲप डेटा Restore करायचा का? यामुळे त्या तारखेचा सर्व डेटा परत येईल.")) return;
+  db.ref('daily_full_backups/' + dateKey + '/appData').once('value', function(snap) {
+    var data = snap.val();
+    if (!data) return alert("या तारखेचा बॅकअप रिकामा आहे!");
+    db.ref().update(data).then(function() {
+      alert("✅ " + dateKey + " तारखेचा संपूर्ण ॲप बॅकअप यशस्वीरित्या Restore झाला!");
+      location.reload();
+    });
+  });
+}
+
+// डिजिटल व्हिजिटिंग कार्डातील Payment QR १००% क्रिस्टल-क्लिअर दाखवणे
+function fixVisitingCardPaymentQR() {
+  var imgs = document.querySelectorAll('img');
+  imgs.forEach(function(img) {
+    if ((img.alt || '').toLowerCase().includes('payment qr') || (img.id || '').toLowerCase().includes('qr')) {
+      var upiId = (typeof appSettings !== 'undefined' && appSettings.upiId && appSettings.upiId.includes('@'))
+        ? appSettings.upiId.trim()
+        : "9850195065@ybl"; // तुमचा खरा UPI ID (उदा. 9850195065@okicici किंवा @ybl) सेटिंग्जमध्ये टाकल्यास तोच घेईल!
+
+      var cName = (typeof appSettings !== 'undefined' && appSettings.centerName)
+        ? appSettings.centerName
+        : "WORLD INFOTECH COMPUTER EDUCATION";
+
+      var upiUri = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + encodeURIComponent(cName) + "&cu=INR";
+      img.crossOrigin = "anonymous";
+      img.src = "https://qrserver.com" + encodeURIComponent(upiUri);
+    }
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(fixVisitingCardPaymentQR, 1200);
+});
+// डिजिटल व्हिजिटिंग कार्डातील Payment QR (सेटिंग्जमधील UPI ID बदलल्यास आपोआप अपडेट होणारा)
+function fixVisitingCardPaymentQR() {
+  var upiId = (typeof appSettings !== 'undefined' && appSettings.upiId && appSettings.upiId.includes('@'))
+    ? appSettings.upiId.trim()
+    : "9850195065@ibl";
+
+  var cName = (typeof appSettings !== 'undefined' && appSettings.centerName)
+    ? appSettings.centerName
+    : "WORLD INFOTECH COMPUTER EDUCATION";
+
+  var upiUri = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + encodeURIComponent(cName) + "&cu=INR";
+  var qrApiUrl = "https://qrserver.com" + encodeURIComponent(upiUri);
+
+  document.querySelectorAll('img').forEach(function(img) {
+    if ((img.alt || '').toLowerCase().includes('payment qr') || (img.id || '').toLowerCase().includes('qr')) {
+      img.crossOrigin = "anonymous";
+      img.src = qrApiUrl;
+    }
+  });
+}
+
+window.addEventListener('load', function() {
+  setTimeout(fixVisitingCardPaymentQR, 1000);
+  if (typeof db !== 'undefined') {
+    db.ref('settings').on('value', function() {
+      setTimeout(fixVisitingCardPaymentQR, 300);
+    });
+  }
+});
+
 
 
 
