@@ -5241,6 +5241,234 @@ window.addEventListener('load', function() {
 })();
 
 
+// पायरी २ - Box A: Super Admin पॉपअप व नवीन सेंटर नोंदणी
+window.activeCenterCode = new URLSearchParams(window.location.search).get('center') || localStorage.getItem('activeCenterCode') || 'MAIN_WORLD_INFOTECH';
+
+function injectSuperAdminModal() {
+  if (document.getElementById('superAdminSaaSModal')) return;
+  var div = document.createElement('div');
+  div.innerHTML =
+    '<div id="superAdminSaaSModal" class="modal hidden" style="z-index:9999;">' +
+      '<div class="modal-content" style="max-width:720px; max-height:90vh; overflow-y:auto;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">' +
+          '<h3 style="margin:0; color:#0f4c81;">👑 Super Admin — नवीन सेंटर नोंदणी व License नियंत्रण</h3>' +
+          '<button type="button" onclick="document.getElementById(\'superAdminSaaSModal\').classList.add(\'hidden\')" style="background:none; border:none; font-size:1.3rem; cursor:pointer;">✖</button>' +
+        '</div>' +
+        '<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:16px;">' +
+          '<h4 style="margin:0 0 10px 0; color:#1e3a8a;">➕ नवीन MKCL / संगणक सेंटर नोंदवा</h4>' +
+          '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px;">' +
+            '<input type="text" id="newCtrCode" placeholder="ALC Center Code (उदा. 16210104) *" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="text" id="newCtrName" placeholder="सेंटरचे पूर्ण नाव *" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="text" id="newCtrOwner" placeholder="संचालकाचे नाव" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="text" id="newCtrMobile" placeholder="WhatsApp मोबाईल नंबर (10 अंकी) *" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="email" id="newCtrEmail" placeholder="सेंटर Email ID *" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="text" id="newCtrAddress" placeholder="सेंटरचा पत्ता व शहर *" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="text" id="newCtrMap" placeholder="Google Maps लोकेशन लिंक" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<input type="text" id="newCtrUpi" placeholder="PhonePe / GPay UPI ID" style="padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+            '<select id="newCtrPlan" onchange="document.getElementById(\'newCtrCustomDate\').style.display=(this.value===\'CUSTOM\'?\'block\':\'none\')" style="padding:8px; border:1px solid #0f4c81; border-radius:6px; font-weight:700; background:#eff6ff;">' +
+              '<option value="LIFETIME">♾️ Lifetime (आजीवन वैध)</option>' +
+              '<option value="1YEAR">📅 १ वर्ष वैधता (1 Year)</option>' +
+              '<option value="2YEAR">📅 २ वर्ष वैधता (2 Years)</option>' +
+              '<option value="CUSTOM">🗓️ विशिष्ट तारीख निवडा</option>' +
+            '</select>' +
+            '<input type="date" id="newCtrCustomDate" style="display:none; padding:8px; border:1px solid #94a3b8; border-radius:6px;">' +
+          '</div>' +
+          '<button type="button" onclick="createNewCenterAccount()" style="margin-top:10px; width:100%; background:#16a34a; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:700; font-size:0.9rem; cursor:pointer;">✅ सेंटर तयार करा व Auto Login ID / Password जनरेट करा</button>' +
+        '</div>' +
+        '<div id="generatedCredentialBox" style="display:none; background:#ecfdf5; border:1.5px solid #16a34a; border-radius:10px; padding:12px; margin-bottom:16px;"></div>' +
+        '<h4 style="margin:0 0 8px 0; color:#0f172a;">📋 नोंदणीकृत सर्व सेंटर्स व License नियंत्रण</h4>' +
+        '<div id="registeredCentersList" style="display:flex; flex-direction:column; gap:8px;"></div>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(div.firstChild);
+}
+
+// पायरी २ - Box B: Auto Login ID/Password जनरेट करणे व WhatsApp/Email वर पाठवणे
+function createNewCenterAccount() {
+  var code = (document.getElementById('newCtrCode').value || '').trim().replace(/\s+/g, '');
+  var name = (document.getElementById('newCtrName').value || '').trim();
+  var owner = (document.getElementById('newCtrOwner').value || '').trim();
+  var mobile = (document.getElementById('newCtrMobile').value || '').replace(/\D/g, '').slice(-10);
+  var email = (document.getElementById('newCtrEmail').value || '').trim();
+  var address = (document.getElementById('newCtrAddress').value || '').trim();
+  var mapUrl = (document.getElementById('newCtrMap').value || '').trim();
+  var upiId = (document.getElementById('newCtrUpi').value || '').trim();
+  var plan = document.getElementById('newCtrPlan').value;
+  var customDt = document.getElementById('newCtrCustomDate').value;
+
+  if (!code || !name || mobile.length !== 10) return alert("कृपया ALC Center Code, सेंटरचे नाव आणि १० अंकी WhatsApp मोबाईल नंबर भरा!");
+
+  var validUntil = "LIFETIME";
+  var now = new Date();
+  if (plan === "1YEAR") { now.setFullYear(now.getFullYear() + 1); validUntil = now.toISOString().slice(0, 10); }
+  else if (plan === "2YEAR") { now.setFullYear(now.getFullYear() + 2); validUntil = now.toISOString().slice(0, 10); }
+  else if (plan === "CUSTOM") { if (!customDt) return alert("कृपया तारीख निवडा!"); validUntil = customDt; }
+
+  var autoLoginId = "alc_" + code.toLowerCase();
+  var autoPass = "WI@" + code + Math.floor(100 + Math.random() * 899);
+  var centerAppLink = window.location.origin + window.location.pathname + "?center=" + encodeURIComponent(code);
+
+  var centerObj = {
+    code: code, name: name, owner: owner || "-", mobile: mobile, email: email || "-",
+    address: address || "-", mapUrl: mapUrl || "", upiId: upiId || "",
+    loginId: autoLoginId, password: autoPass, validUntil: validUntil, status: "ACTIVE"
+  };
+
+  db.ref('saas_centers/' + code).set(centerObj).then(function() {
+    db.ref('centers_data/' + code + '/settings').set({ centerName: name, address: address, phone: mobile, mapUrl: mapUrl, upiId: upiId, alcCode: code });
+
+    var shareMsg = "*नमस्कार " + (owner || name) + "!* 🙏\n\n" +
+      "तुमच्या *" + name + " (ALC Code: " + code + ")* साठी *Smart Enquiry & ERA Manager* सॉफ्टवेअर खाते तयार झाले आहे! 🎓\n\n" +
+      "🔗 *तुमची खास ॲप लिंक:* " + centerAppLink + "\n" +
+      "👤 *Login ID:* " + autoLoginId + "\n" +
+      "🔑 *Password:* " + autoPass + "\n" +
+      "🛡️ *वैधता:* " + (validUntil === "LIFETIME" ? "♾️ Lifetime (आजीवन)" : validUntil);
+
+    var waHref = "https://whatsapp.com" + mobile + "&text=" + encodeURIComponent(shareMsg);
+    var mailHref = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent("Login Details: " + name) + "&body=" + encodeURIComponent(shareMsg.replace(/\*/g, ''));
+
+    var box = document.getElementById('generatedCredentialBox');
+    box.style.display = 'block';
+    box.innerHTML =
+      '<div style="font-weight:700; color:#15803d; margin-bottom:6px;">✅ ' + name + ' चे खाते तयार झाले!</div>' +
+      '<div style="font-size:0.84rem; margin-bottom:8px;"><b>Login ID:</b> ' + autoLoginId + ' | <b>Password:</b> ' + autoPass + ' | <b>Validity:</b> ' + validUntil + '</div>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+        '<a href="' + waHref + '" target="_blank" style="background:#16a34a; color:#fff; text-decoration:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:0.82rem;">💬 WhatsApp वर पाठवा</a>' +
+        (email ? '<a href="' + mailHref + '" target="_blank" style="background:#1d4ed8; color:#fff; text-decoration:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:0.82rem;">📧 Email वर पाठवा</a>' : '') +
+      '</div>';
+
+    loadAllRegisteredCenters();
+  });
+}
+// पायरी २ - Box C: सर्व सेंटर्स नियंत्रण (Lifetime / Lock) आणि हेडरमध्ये Super Admin बटण
+function loadAllRegisteredCenters() {
+  var listEl = document.getElementById('registeredCentersList');
+  if (!listEl || typeof db === 'undefined') return;
+  db.ref('saas_centers').once('value', function(snap) {
+    var arr = [];
+    snap.forEach(function(c) { arr.unshift(c.val()); });
+    if (!arr.length) {
+      listEl.innerHTML = '<p style="text-align:center; color:#64748b;">अद्याप कोणतेही सेंटर नोंदवलेले नाही.</p>';
+      return;
+    }
+    listEl.innerHTML = arr.map(function(c) {
+      var isLocked = (c.status === 'LOCKED');
+      return '<div style="padding:10px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+        '<div>' +
+          '<div style="font-weight:700; color:#0f172a;">🏢 ' + c.name + ' (ALC: ' + c.code + ') <span style="font-size:0.75rem; padding:2px 6px; border-radius:4px; background:' + (isLocked ? '#fee2e2; color:#dc2626' : '#dcfce7; color:#15803d') + ';">' + c.status + '</span></div>' +
+          '<div style="font-size:0.8rem; color:#475569;">👤 ID: <b>' + c.loginId + '</b> | 🔑 Pass: <b>' + c.password + '</b> | 📞 ' + c.mobile + '</div>' +
+          '<div style="font-size:0.78rem; color:#1e40af;">🛡️ वैधता: <b>' + (c.validUntil === 'LIFETIME' ? '♾️ Lifetime' : c.validUntil) + '</b></div>' +
+        '</div>' +
+        '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+          '<button type="button" onclick="setCenterLifetime(\'' + c.code + '\')" style="background:#eff6ff; color:#1d4ed8; border:1px solid #93c5fd; padding:5px 9px; border-radius:6px; font-weight:700; font-size:0.76rem; cursor:pointer;">♾️ Lifetime</button>' +
+          '<button type="button" onclick="toggleCenterLockStatus(\'' + c.code + '\', \'' + (isLocked ? 'ACTIVE' : 'LOCKED') + '\')" style="background:' + (isLocked ? '#16a34a' : '#dc2626') + '; color:#fff; border:none; padding:5px 9px; border-radius:6px; font-weight:700; font-size:0.76rem; cursor:pointer;">' + (isLocked ? '🔓 Unlock' : '🔒 Lock') + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  });
+}
+
+function setCenterLifetime(code) {
+  db.ref('saas_centers/' + code + '/validUntil').set('LIFETIME').then(function() {
+    alert("✅ ALC " + code + " ला Lifetime वैधता दिली गेली!");
+    loadAllRegisteredCenters();
+  });
+}
+
+function toggleCenterLockStatus(code, newStatus) {
+  db.ref('saas_centers/' + code + '/status').set(newStatus).then(function() { loadAllRegisteredCenters(); });
+}
+
+function openSuperAdminSaaS() {
+  injectSuperAdminModal();
+  document.getElementById('superAdminSaaSModal').classList.remove('hidden');
+  loadAllRegisteredCenters();
+}
+
+window.addEventListener('load', function() {
+  injectSuperAdminModal();
+  setTimeout(function() {
+    if (window.activeCenterCode && window.activeCenterCode !== 'MAIN_WORLD_INFOTECH' && typeof db !== 'undefined') {
+      db.ref('saas_centers/' + window.activeCenterCode).once('value', function(snap) {
+        var c = snap.val();
+        if (!c) return;
+        var today = new Date().toISOString().slice(0, 10);
+        if (c.status === 'LOCKED' || (c.validUntil !== 'LIFETIME' && c.validUntil < today)) {
+          document.body.innerHTML = '<div style="text-align:center; padding:60px 20px; font-family:sans-serif;"><h2 style="color:#dc2626;">🔒 सेंटर परवाना (License) बंद किंवा समाप्त झाला आहे</h2><p>संपर्क: <b>World Infotech Computer Education (9850195065)</b></p></div>';
+          return;
+        }
+        var h1 = document.querySelector('header h1, .header-title, h2');
+        if (h1 && (h1.innerText || '').includes('World Infotech')) h1.innerText = c.name + " (ALC: " + c.code + ")";
+      });
+    }
+
+    if (window.activeCenterCode === 'MAIN_WORLD_INFOTECH') {
+      var settingsBtn = Array.from(document.querySelectorAll('button')).find(function(b) { return (b.innerText || '').includes('सेटिंग्ज'); });
+      if (settingsBtn && settingsBtn.parentElement && !document.getElementById('superAdminTopBtn')) {
+        var saBtn = document.createElement('button');
+        saBtn.id = 'superAdminTopBtn';
+        saBtn.type = 'button';
+        saBtn.innerText = '👑 Super Admin';
+        saBtn.style.cssText = 'background:#f59e0b; color:#0f172a; border:none; padding:6px 11px; border-radius:8px; font-weight:800; font-size:0.8rem; cursor:pointer;';
+        saBtn.onclick = openSuperAdminSaaS;
+        settingsBtn.parentElement.insertBefore(saBtn, settingsBtn);
+      }
+    }
+  }, 900);
+});
+// पायरी ३: Center Login Gate + 100% Data Isolation & White-Label Sync
+(function initCenterDataIsolationAndLogin() {
+  var code = window.activeCenterCode || 'MAIN_WORLD_INFOTECH';
+  if (code === 'MAIN_WORLD_INFOTECH' || typeof db === 'undefined') return;
+
+  // १) डेटाबेस संदर्भ (db.ref) त्या सेंटरच्या स्वतंत्र फोल्डरकडे (centers_data/CODE/) वळवणे
+  var origRef = db.ref.bind(db);
+  db.ref = function(path) {
+    if (!path) return origRef('centers_data/' + code);
+    if (path.startsWith('saas_centers') || path.startsWith('centers_data/')) {
+      return origRef(path);
+    }
+    return origRef('centers_data/' + code + '/' + path);
+  };
+
+  // २) त्या सेंटरचे सेटिंग्ज, व्हिजिटिंग कार्ड व हेडर नाव आपोआप अपडेट करणे
+  window.addEventListener('load', function() {
+    db.ref('saas_centers/' + code).once('value', function(snap) {
+      var ctr = snap.val();
+      if (!ctr) return;
+
+      // सेंटर लॉगिन पडताळणी (Session चेक)
+      var authKey = 'center_auth_ok_' + code;
+      if (sessionStorage.getItem(authKey) !== ctr.password) {
+        var gate = document.createElement('div');
+        gate.id = 'centerLoginGateOverlay';
+        gate.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.96); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;';
+        gate.innerHTML =
+          '<div style="background:#fff; max-width:390px; width:100%; border-radius:14px; padding:22px; box-shadow:0 20px 40px rgba(0,0,0,0.4); text-align:center;">' +
+            '<div style="font-size:2rem; margin-bottom:6px;">🔐</div>' +
+            '<h3 style="margin:0 0 4px 0; color:#0f4c81;">' + ctr.name + '</h3>' +
+            '<p style="margin:0 0 14px 0; font-size:0.82rem; color:#475569;">ALC Center Code: <b>' + ctr.code + '</b></p>' +
+            '<input type="text" id="ctrGateId" placeholder="Login ID (उदा. ' + ctr.loginId + ')" style="width:100%; padding:10px; margin-bottom:10px; border:1px solid #94a3b8; border-radius:8px; font-weight:600;">' +
+            '<input type="password" id="ctrGatePass" placeholder="Password टाका" style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #94a3b8; border-radius:8px; font-weight:600;">' +
+            '<button type="button" id="ctrGateSubmitBtn" style="width:100%; background:#0f4c81; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:700; font-size:0.95rem; cursor:pointer;">🚀 सेंटर डॅशबोर्ड उघडा</button>' +
+            '<p id="ctrGateErr" style="color:#dc2626; font-size:0.8rem; margin:8px 0 0 0; display:none;">❌ चुकीचा Login ID किंवा Password!</p>' +
+          '</div>';
+        document.body.appendChild(gate);
+
+        document.getElementById('ctrGateSubmitBtn').onclick = function() {
+          var u = (document.getElementById('ctrGateId').value || '').trim();
+          var p = (document.getElementById('ctrGatePass').value || '').trim();
+          if (u === ctr.loginId && p === ctr.password) {
+            sessionStorage.setItem(authKey, ctr.password);
+            gate.remove();
+          } else {
+            document.getElementById('ctrGateErr').style.display = 'block';
+          }
+        };
+      }
+    });
+  });
+})();
 
 </script>
 </body>
