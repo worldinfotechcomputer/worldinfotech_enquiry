@@ -3905,72 +3905,93 @@ function openFollowupModal(id) {
 }
 
 
-// सुपरफास्ट (0ms Instant) मराठी टायपिंग + शब्दांचे पर्याय (Suggestions Box)
+// १. एन्क्वायरी सेव्ह होताच यादी लगेच रिफ्रेश करणे
+function saveAdminEnquiry() {
+  var name = (document.getElementById('admName').value || "").trim();
+  var mobile = (document.getElementById('admMobile').value || "").replace(/\D/g, "").slice(-10);
+  var course = document.getElementById('admCourse').value;
+  if (!name || mobile.length !== 10 || !course) {
+    return alert("कृपया विद्यार्थ्याचे नाव, १० अंकी मोबाईल नंबर आणि मुख्य कोर्स निवडा!");
+  }
+  var remark = (document.getElementById('admRemark').value || "").trim() || "ऑफिसमध्ये प्रत्यक्ष भेट दिली.";
+  var srcCat = document.getElementById('enqSourceCategory') ? document.getElementById('enqSourceCategory').value : "Direct";
+  var refName = document.getElementById('enqRefStudentName') ? document.getElementById('enqRefStudentName').value.trim() : "";
+
+  db.ref('enquiries').push({
+    name: name,
+    mobile: mobile,
+    course: course,
+    edu: document.getElementById('admEdu') ? document.getElementById('admEdu').value : "",
+    area: document.getElementById('admArea') ? document.getElementById('admArea').value : "",
+    freeCourse: document.getElementById('admFreeCourse') ? document.getElementById('admFreeCourse').value : "-",
+    status: document.getElementById('admStatus') ? document.getElementById('admStatus').value : "Interested",
+    nextDate: document.getElementById('admFollowDate') ? document.getElementById('admFollowDate').value : "",
+    ref: refName,
+    source: srcCat,
+    isNewOnline: false,
+    eraId: "",
+    history: [{ date: new Date().toLocaleString('mr-IN'), note: remark }]
+  }).then(function() {
+    alert("✅ नवीन एन्क्वायरी यशस्वीरित्या सेव्ह झाली!");
+    document.getElementById('admName').value = "";
+    document.getElementById('admMobile').value = "";
+    document.getElementById('admRemark').value = "";
+    closeModal('newEnquiryModal');
+    if (typeof loadEnquiries === 'function') loadEnquiries();
+  }).catch(function(err) {
+    alert("❌ एरर: " + err.message);
+  });
+}
+
+// २. १००% खात्रीशीर झटपट मराठी टायपिंग (सर्व टेक्स्ट बॉक्ससाठी)
 window.isMarathiTypingOn = false;
 
 window.addEventListener('DOMContentLoaded', function() {
+  var oldBtn = document.getElementById('globalMarathiBtn');
+  if (oldBtn) oldBtn.remove();
+
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'globalMarathiBtn';
-  btn.style.cssText = 'position:fixed; bottom:14px; right:14px; z-index:9999; background:rgba(255,255,255,0.65); backdrop-filter:blur(4px); color:#ea580c; border:1.5px solid rgba(234,88,12,0.7); font-weight:700; font-size:0.8rem; padding:6px 12px; border-radius:20px; cursor:pointer; transition:0.2s;';
+  btn.style.cssText = 'position:fixed; bottom:14px; right:14px; z-index:9999; background:rgba(255,255,255,0.75); backdrop-filter:blur(4px); color:#ea580c; border:1.5px solid #ea580c; font-weight:700; font-size:0.82rem; padding:6px 14px; border-radius:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.15);';
   btn.innerText = '🌐 मराठी: OFF';
   btn.onclick = function() {
     window.isMarathiTypingOn = !window.isMarathiTypingOn;
     if (window.isMarathiTypingOn) {
       btn.innerText = '🟢 मराठी: ON';
-      btn.style.background = 'rgba(22,163,74,0.85)';
+      btn.style.background = '#16a34a';
       btn.style.color = '#fff';
       btn.style.borderColor = '#16a34a';
     } else {
       btn.innerText = '🌐 मराठी: OFF';
-      btn.style.background = 'rgba(255,255,255,0.65)';
+      btn.style.background = 'rgba(255,255,255,0.75)';
       btn.style.color = '#ea580c';
-      btn.style.borderColor = 'rgba(234,88,12,0.7)';
-      hideMarathiSuggestions();
+      btn.style.borderColor = '#ea580c';
     }
   };
   document.body.appendChild(btn);
-
-  // शब्दांचे पर्याय दाखवणारा फ्लोटिंग बॉक्स
-  var sugBox = document.createElement('div');
-  sugBox.id = 'marathiSugBox';
-  sugBox.style.cssText = 'position:fixed; display:none; z-index:10000; background:#fff; border:2px solid #2563eb; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.18); padding:4px; gap:6px; flex-wrap:wrap;';
-  document.body.appendChild(sugBox);
 });
 
-function hideMarathiSuggestions() {
-  var b = document.getElementById('marathiSugBox');
-  if (b) b.style.display = 'none';
-}
-
-function getMarathiCandidates(w) {
+function engWordToMarathi(w) {
   var dict = {
-    "mi":["मी","मि"], "tu":["तू","तु"], "to":["तो","टो"], "ti":["ती","ति"], "te":["ते","टे"],
-    "amhi":["आम्ही"], "tumhi":["तुम्ही"], "tyani":["त्यांनी","त्यानी"],
-    "udya":["उद्या"], "aaj":["आज"], "kal":["काल","कळ"], "parva":["परवा"],
-    "somvari":["सोमवारी"], "mangalvari":["मंगळवारी"], "budhvari":["बुधवारी"], "guruvari":["गुरुवारी"],
-    "shukravari":["शुक्रवारी"], "shanivari":["शनिवारी"], "ravivari":["रविवारी"],
-    "yenar":["येणार"], "yeto":["येतो"], "yete":["येते"], "yetat":["येतात"],
-    "aala":["आला","आळा"], "aali":["आली"], "aale":["आले"], "aalo":["आलो"],
-    "aahe":["आहे"], "aahet":["आहेत"], "nahi":["नाही"], "ho":["हो"], "kay":["काय"], "kadhi":["कधी"],
-    "gawala":["गावाला","गवाला"], "gavala":["गावाला","गवाला"], "gavi":["गावी"], "gav":["गाव"],
-    "fees":["फीस","फिस"], "fee":["फी"], "bharayla":["भरायला"], "bharli":["भरली"], "baki":["बाकी"], "purn":["पूर्ण"],
-    "admission":["प्रवेश","ॲडमिशन"], "pravesh":["प्रवेश"], "ghenar":["घेणार"], "ghetla":["घेतला"],
-    "vichar":["विचार"], "karun":["करून"], "sangto":["सांगतो"], "sangte":["सांगते"],
-    "phone":["फोन"], "call":["कॉल"], "kela":["केला"], "keli":["केली"], "hota":["होता"], "hoti":["होती"],
-    "sakali":["सकाळी"], "dupari":["दुपारी"], "sandhyakali":["संध्याकाळी"], "vel":["वेळ"], "time":["वेळ","टाईम"],
-    "batch":["बॅच"], "class":["क्लास"], "course":["कोर्स"], "pan":["पण"], "ani":["आणि"], "ki":["की"],
-    "mahiti":["माहिती"], "dili":["दिली"], "ghari":["घरी"], "baba":["बाबा"], "aai":["आई"], "palak":["पालक"],
-    "sobat":["सोबत"], "nantar":["नंतर"], "lavkar":["लवकर"], "nakki":["नक्की"], "ata":["आता"], "atta":["आत्ता"]
+    "mi":"मी","tu":"तू","to":"तो","ti":"ती","te":"ते","amhi":"आम्ही","tumhi":"तुम्ही","tyani":"त्यांनी",
+    "udya":"उद्या","aaj":"आज","kal":"काल","parva":"परवा","somvari":"सोमवारी","mangalvari":"मंगळवारी",
+    "budhvari":"बुधवारी","guruvari":"गुरुवारी","shukravari":"शुक्रवारी","shanivari":"शनिवारी","ravivari":"रविवारी",
+    "yenar":"येणार","yeto":"येतो","yete":"येते","yetat":"येतात","aala":"आला","aali":"आली","aale":"आले","aalo":"आलो",
+    "aahe":"आहे","ahe":"आहे","aahet":"आहेत","nahi":"नाही","ho":"हो","kay":"काय","kadhi":"कधी","kuthe":"कुठे","kase":"कसे","ka":"का",
+    "fees":"फीस","fee":"फी","bharayla":"भरायला","bharli":"भरली","bharu":"भरू","baki":"बाकी","purn":"पूर्ण","hafta":"हप्ता",
+    "admission":"प्रवेश","pravesh":"प्रवेश","ghenar":"घेणार","ghetla":"घेतला","ghetli":"घेतली","ghyaycha":"घ्यायचा",
+    "vichar":"विचार","karun":"करून","sangto":"सांगतो","sangte":"सांगते","sangu":"सांगू","bole":"बोले","bolle":"बोलले",
+    "phone":"फोन","call":"कॉल","kela":"केला","keli":"केली","karu":"करू","hota":"होता","hoti":"होती","hote":"होते",
+    "sakali":"सकाळी","dupari":"दुपारी","sandhyakali":"संध्याकाळी","ratri":"रात्री","vel":"वेळ","time":"वेळ",
+    "batch":"बॅच","class":"क्लास","course":"कोर्स","mscit":"एमएस-सीआयटी","tally":"टॅली","excel":"एक्सेल",
+    "pan":"पण","ani":"आणि","ki":"की","tar":"तर","mhanun":"म्हणून","mahiti":"माहिती","dili":"दिली","dyaychi":"द्यायची",
+    "ghari":"घरी","baba":"बाबा","aai":"आई","palak":"पालक","sobat":"सोबत","nantar":"नंतर","lavkar":"लवकर","nakki":"नक्की",
+    "gawala":"गावाला","gavala":"गावाला","gavi":"गावी","gav":"गाव","ata":"आता","atta":"आत्ता","namaskar":"नमस्कार"
   };
   if (dict[w]) return dict[w];
 
-  var primary = transliterateBasic(w);
-  var alt = primary.replace(/त/g, "ट").replace(/द/g, "ड").replace(/न/g, "ण").replace(/ल/g, "ळ");
-  return (alt !== primary) ? [primary, alt] : [primary];
-}
-
-function transliterateBasic(s) {
+  var s = w;
   var cons = [
     ["ksh","क्ष"],["dny","ज्ञ"],["kh","ख"],["gh","घ"],["chh","छ"],["ch","च"],["jh","झ"],["th","थ"],["dh","ध"],
     ["ph","फ"],["bh","भ"],["sh","श"],["k","क"],["g","ग"],["j","ज"],["t","त"],["d","द"],["n","न"],
@@ -4013,21 +4034,6 @@ function transliterateBasic(s) {
   return out;
 }
 
-function applyMarathiWord(el, word, addSpace) {
-  var val = el.value;
-  var pos = el.selectionStart;
-  var before = val.slice(0, pos);
-  var after = val.slice(pos);
-  var match = before.match(/([a-zA-Z]+)$/);
-  if (match) {
-    var newBefore = before.slice(0, before.length - match[0].length) + word + (addSpace ? " " : "");
-    el.value = newBefore + after;
-    el.selectionStart = el.selectionEnd = newBefore.length;
-  }
-  hideMarathiSuggestions();
-}
-
-// टाईप करताना लगेच पर्याय दाखवणे
 document.addEventListener('input', function(e) {
   if (!window.isMarathiTypingOn) return;
   var el = e.target;
@@ -4037,55 +4043,22 @@ document.addEventListener('input', function(e) {
   if (tag !== 'TEXTAREA' && !(tag === 'INPUT' && (type === 'text' || type === 'search' || type === ''))) return;
   if (el.id === 'loginUser' || el.id === 'spLearnerCode') return;
 
-  var before = el.value.slice(0, el.selectionStart);
-  var match = before.match(/([a-zA-Z]+)$/);
-  var sugBox = document.getElementById('marathiSugBox');
+  var val = el.value;
+  var pos = el.selectionStart;
+  var before = val.slice(0, pos);
+  var after = val.slice(pos);
 
-  if (!match) { hideMarathiSuggestions(); return; }
-
-  var cands = getMarathiCandidates(match[1].toLowerCase());
-  var rect = el.getBoundingClientRect();
-  sugBox.style.left = Math.min(rect.left, window.innerWidth - 260) + 'px';
-  sugBox.style.top = (rect.bottom + 4) + 'px';
-  sugBox.style.display = 'flex';
-  sugBox.innerHTML = cands.map(function(c, idx) {
-    return '<button type="button" style="padding:3px 9px; border:1px solid #cbd5e1; border-radius:6px; background:' +
-      (idx === 0 ? '#eff6ff' : '#fff') + '; font-weight:700; cursor:pointer; font-size:0.85rem;" ' +
-      'onmousedown="event.preventDefault(); applyMarathiWord(document.activeElement, \'' + c + '\', true);">' +
-      (idx + 1) + '. ' + c + '</button>';
-  }).join('');
-});
-
-// Space किंवा 1/2 दाबताच तात्काळ (0ms) शब्द बदलणे
-document.addEventListener('keydown', function(e) {
-  if (!window.isMarathiTypingOn) return;
-  var el = e.target;
-  if (!el || el.readOnly || el.disabled) return;
-  var tag = el.tagName;
-  var type = (el.type || '').toLowerCase();
-  if (tag !== 'TEXTAREA' && !(tag === 'INPUT' && (type === 'text' || type === 'search' || type === ''))) return;
-  if (el.id === 'loginUser' || el.id === 'spLearnerCode') return;
-
-  var before = el.value.slice(0, el.selectionStart);
-  var match = before.match(/([a-zA-Z]+)$/);
-  if (!match) return;
-
-  var cands = getMarathiCandidates(match[1].toLowerCase());
-  if (e.key === ' ' || e.key === 'Enter') {
-    e.preventDefault();
-    applyMarathiWord(el, cands[0], e.key === ' ');
-  } else if ((e.key === '1' || e.key === '2' || e.key === '3') && cands[parseInt(e.key) - 1]) {
-    e.preventDefault();
-    applyMarathiWord(el, cands[parseInt(e.key) - 1], true);
+  var match = before.match(/([a-zA-Z]+)([\s\n]+)$/);
+  if (match) {
+    var engWord = match[1].toLowerCase();
+    var spaceStr = match[2];
+    var marWord = engWordToMarathi(engWord);
+    var newBefore = before.slice(0, before.length - match[0].length) + marWord + spaceStr;
+    el.value = newBefore + after;
+    el.selectionStart = el.selectionEnd = newBefore.length;
   }
 });
 
-// लॉगिन झाल्यावर किंवा पेज उघडताच सर्व एन्क्वायरी यादी आपोआप लोड करणे
-window.addEventListener('load', function() {
-  if (typeof loadEnquiries === 'function') {
-    setTimeout(loadEnquiries, 800);
-  }
-});
 
 </script>
 </body>
