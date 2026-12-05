@@ -1575,7 +1575,7 @@ function renderEnquiries() {
     return true;
   });
 
-  document.getElementById('enquiryList').innerHTML = filtered.map(item => `
+  document.getElementById('enquiryList').innerHTML = filtered.slice().reverse().map(item =>`
     <div class="enquiry-item">
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <div>
