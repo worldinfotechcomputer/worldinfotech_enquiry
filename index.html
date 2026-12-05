@@ -3861,8 +3861,10 @@ function sendFollowupReminderWA() {
             "🗺️ *सेंटर लोकेशन:* " + mapUrl + "\n" +
             "📞 *9850195065 | 💬 WhatsApp: 8788042524*";
 
-  var waBase = "https:" + "https://wa.me" + "91";
-  window.open(waBase + item.mobile + "?text=" + encodeURIComponent(msg), "_blank");
+
+    window.open("https:" + "//wa.me" + "/91" + item.mobile + "?text=" + encodeURIComponent(msg), "_blank");
+
+
 }
 function openFollowupModal(id) {
   var item = allEnquiries.find(function(x) { return x.id === id; });
